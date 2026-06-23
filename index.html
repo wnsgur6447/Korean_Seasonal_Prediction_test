@@ -1,0 +1,2624 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CPC Climate Index Correlation Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --ink: #17202a;
+      --muted: #667085;
+      --line: #d8dde6;
+      --accent: #176b87;
+      --accent-soft: #d8eef4;
+      --hot: #b2182b;
+      --cold: #2166ac;
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Malgun Gothic", "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--line);
+      padding: 18px 26px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    main {
+      padding: 18px 26px 28px;
+      max-width: 1680px;
+      margin: 0 auto;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(250px, 1.1fr) minmax(240px, 1fr) minmax(240px, 1fr) minmax(300px, 1.4fr);
+      gap: 12px;
+      align-items: stretch;
+      margin-bottom: 16px;
+    }
+
+    .control {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(72px, 1fr));
+      gap: 6px;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 7px;
+      min-height: 36px;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: 1fr 52px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="range"] { width: 100%; }
+
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(36px, 1fr));
+      gap: 5px;
+    }
+
+    .month-grid button {
+      min-height: 30px;
+      font-size: 12px;
+      padding: 0;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .metric .value {
+      font-size: 24px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .metric .name {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(760px, 1fr) 420px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .source-layout {
+      display: grid;
+      grid-template-columns: minmax(420px, 0.9fr) minmax(620px, 1.3fr);
+      gap: 14px;
+      align-items: start;
+      margin-top: 14px;
+    }
+
+    .sst-layout {
+      display: grid;
+      grid-template-columns: minmax(680px, 1.2fr) minmax(360px, 0.8fr);
+      gap: 14px;
+      align-items: start;
+      margin-bottom: 16px;
+    }
+
+    .forecast-panel {
+      margin-bottom: 16px;
+    }
+
+    .forecast-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(150px, 1fr));
+      gap: 10px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+
+    .forecast-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 10px;
+      min-width: 150px;
+    }
+
+    .forecast-month {
+      font-weight: 900;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .prob-block {
+      margin-top: 8px;
+    }
+
+    .prob-title {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .prob-row {
+      display: grid;
+      grid-template-columns: 34px 1fr 38px;
+      gap: 5px;
+      align-items: center;
+      font-size: 11px;
+      margin: 3px 0;
+    }
+
+    .prob-bar {
+      height: 7px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      overflow: hidden;
+    }
+
+    .prob-fill {
+      height: 100%;
+      border-radius: inherit;
+    }
+
+    .forecast-evidence {
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.35;
+      margin-top: 8px;
+    }
+
+    .sst-map {
+      width: 100%;
+      min-height: 370px;
+      padding: 10px;
+    }
+
+    .sst-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .sst-controls input {
+      width: 105px;
+    }
+
+    .sst-list {
+      max-height: 380px;
+      overflow: auto;
+      padding: 10px;
+    }
+
+    .signal-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .signal-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .signal-card-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .signal-card-body {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .ramp {
+      width: 140px;
+      height: 10px;
+      border: 1px solid var(--line);
+      background: linear-gradient(90deg, var(--cold), #f7f7f7, var(--hot));
+      border-radius: 999px;
+    }
+
+    .heatmap-wrap {
+      overflow: auto;
+      padding: 10px 12px 16px;
+    }
+
+    .heatmap {
+      display: grid;
+      grid-template-columns: 260px repeat(12, 58px);
+      align-items: stretch;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .corner,
+    .month-head,
+    .index-name,
+    .cell {
+      border-right: 1px solid #fff;
+      border-bottom: 1px solid #fff;
+    }
+
+    .corner,
+    .month-head {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #eef2f6;
+      color: #344054;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      padding: 8px 4px;
+    }
+
+    .corner {
+      left: 0;
+      z-index: 3;
+      text-align: left;
+      padding-left: 10px;
+    }
+
+    .index-name {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: #fff;
+      min-height: 30px;
+      padding: 6px 10px;
+      font-size: 12px;
+      line-height: 1.25;
+      color: #263241;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border-bottom-color: var(--line);
+    }
+
+    .cell {
+      min-height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #17202a;
+      position: relative;
+    }
+
+    .cell.strong::after {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      border: 3px solid #111827;
+      pointer-events: none;
+    }
+
+    .cell.dimmed,
+    .index-name.dimmed {
+      opacity: 0.22;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: 440px;
+    }
+
+    .detail {
+      padding: 14px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfd;
+    }
+
+    .detail h2 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    .detail p {
+      margin: 6px 0;
+      color: #344054;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 78px 1fr;
+      gap: 6px 10px;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+
+    .detail-key {
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .detail a {
+      color: var(--accent);
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .domain-figure {
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .clickable-index {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font: inherit;
+      min-height: 0;
+      padding: 0;
+      text-align: left;
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .clickable-index:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 12px;
+    }
+
+    th, td {
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--line);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #eef2f6;
+      z-index: 1;
+      color: #344054;
+      font-size: 12px;
+    }
+
+    td:first-child, th:first-child { text-align: left; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 45px;
+      min-height: 22px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #104e63;
+      font-weight: 800;
+    }
+
+    .inline-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    select {
+      min-height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fff;
+      padding: 0 10px;
+      font: inherit;
+      color: var(--ink);
+    }
+
+    .mini-segmented {
+      display: inline-grid;
+      grid-template-columns: repeat(4, minmax(72px, 1fr));
+      gap: 6px;
+    }
+
+    .bar-chart {
+      padding: 16px;
+      height: 300px;
+      display: grid;
+      grid-template-columns: repeat(12, minmax(28px, 1fr));
+      gap: 8px;
+      align-items: stretch;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .bar-slot {
+      display: grid;
+      grid-template-rows: 1fr 22px;
+      min-width: 0;
+    }
+
+    .bar-area {
+      position: relative;
+      border-left: 1px solid #eef2f6;
+      border-right: 1px solid #eef2f6;
+    }
+
+    .zero-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: #475467;
+      opacity: 0.55;
+    }
+
+    .bar {
+      position: absolute;
+      left: 20%;
+      width: 60%;
+      border-radius: 4px 4px 0 0;
+      min-height: 2px;
+    }
+
+    .bar.negative {
+      border-radius: 0 0 4px 4px;
+    }
+
+    .bar-label {
+      font-size: 11px;
+      color: #344054;
+      text-align: center;
+      align-self: end;
+    }
+
+    .source-table-wrap {
+      max-height: 260px;
+      overflow: auto;
+    }
+
+    .source-heatmap {
+      display: grid;
+      grid-template-columns: 62px repeat(12, minmax(44px, 1fr));
+      padding: 10px;
+      min-width: 720px;
+    }
+
+    .source-heatmap .year-head,
+    .source-heatmap .month-head-small,
+    .source-heatmap .year-label,
+    .source-heatmap .source-cell {
+      border-right: 1px solid #fff;
+      border-bottom: 1px solid #fff;
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+    }
+
+    .source-heatmap .year-head,
+    .source-heatmap .month-head-small {
+      background: #eef2f6;
+      color: #344054;
+      font-weight: 800;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    .source-heatmap .year-label {
+      background: #fff;
+      color: #344054;
+      font-weight: 800;
+      position: sticky;
+      left: 0;
+      z-index: 1;
+    }
+
+    .source-cell.empty {
+      background: #f3f4f6;
+      color: #98a2b3;
+    }
+
+    .roc-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .roc-tile {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fbfcff;
+    }
+
+    .roc-tile strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 18px;
+      color: var(--text);
+    }
+
+    .roc-chart {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+      overflow-x: auto;
+    }
+
+    .roc-timeseries {
+      min-width: 320px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+    }
+
+    .roc-timeseries-title {
+      font-weight: 800;
+      font-size: 13px;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .roc-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .roc-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .roc-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .roc-legend i {
+      width: 12px;
+      height: 3px;
+      display: inline-block;
+      border-radius: 999px;
+    }
+
+    @media (max-width: 1180px) {
+      .toolbar,
+      .summary,
+      .layout,
+      .sst-layout,
+      .source-layout {
+        grid-template-columns: 1fr;
+      }
+
+      header,
+      main {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      header {
+        position: static;
+        padding: 12px 12px 10px;
+      }
+
+      h1 {
+        font-size: 17px;
+        line-height: 1.35;
+      }
+
+      .subtitle {
+        font-size: 12px;
+        line-height: 1.45;
+      }
+
+      main {
+        padding: 10px 10px 18px;
+      }
+
+      .toolbar {
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .control,
+      .metric,
+      .forecast-card,
+      .signal-card {
+        border-radius: 7px;
+        box-shadow: none;
+      }
+
+      .control {
+        padding: 10px;
+      }
+
+      .segmented,
+      .mini-segmented {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .segmented button,
+      .mini-segmented button {
+        min-height: 40px;
+        padding: 4px 6px;
+        font-size: 13px;
+      }
+
+      .month-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+
+      .month-grid button {
+        min-height: 34px;
+      }
+
+      .summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .metric {
+        padding: 10px;
+      }
+
+      .metric .value {
+        font-size: 19px;
+      }
+
+      .panel {
+        border-radius: 7px;
+        box-shadow: none;
+      }
+
+      .panel-head {
+        display: block;
+        padding: 11px 12px;
+      }
+
+      .panel-title {
+        font-size: 14px;
+        line-height: 1.35;
+      }
+
+      .legend {
+        margin-top: 6px;
+        font-size: 11px;
+        white-space: normal;
+        flex-wrap: wrap;
+      }
+
+      .ramp {
+        width: 96px;
+      }
+
+      .forecast-panel .inline-controls {
+        display: grid;
+        grid-template-columns: 1fr;
+        padding: 0 10px;
+      }
+
+      .forecast-panel .inline-controls .control {
+        min-width: 0 !important;
+        width: 100%;
+      }
+
+      .forecast-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        padding: 10px;
+        overflow: visible;
+      }
+
+      .forecast-card {
+        min-width: 0;
+        padding: 12px;
+      }
+
+      .forecast-month {
+        font-size: 15px;
+      }
+
+      .prob-title {
+        font-size: 12px;
+      }
+
+      .prob-row {
+        grid-template-columns: 42px 1fr 44px;
+        gap: 8px;
+        font-size: 12px;
+        margin: 5px 0;
+      }
+
+      .prob-bar {
+        height: 9px;
+      }
+
+      .forecast-evidence {
+        font-size: 11px;
+      }
+
+      .sst-map {
+        min-height: 250px;
+        padding: 6px;
+      }
+
+      .sst-controls {
+        margin-top: 8px;
+        flex-wrap: wrap;
+        white-space: normal;
+      }
+
+      .sst-controls input {
+        width: 150px;
+      }
+
+      .sst-list {
+        max-height: none;
+        padding: 8px;
+      }
+
+      .signal-card-title {
+        font-size: 12px;
+      }
+
+      .heatmap-wrap,
+      .table-wrap,
+      .source-table-wrap {
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .heatmap-wrap {
+        padding: 8px;
+      }
+
+      .heatmap {
+        grid-template-columns: 150px repeat(12, 44px);
+      }
+
+      .corner,
+      .month-head {
+        font-size: 11px;
+        padding: 7px 3px;
+      }
+
+      .index-name {
+        font-size: 11px;
+        padding: 6px 7px;
+        min-height: 32px;
+        max-width: 150px;
+      }
+
+      .cell {
+        min-height: 32px;
+        font-size: 10px;
+      }
+
+      .detail {
+        padding: 11px;
+      }
+
+      .detail h2 {
+        font-size: 14px;
+      }
+
+      .detail-grid {
+        grid-template-columns: 64px 1fr;
+        font-size: 11px;
+      }
+
+      table {
+        font-size: 11px;
+      }
+
+      th,
+      td {
+        padding: 7px 7px;
+      }
+
+      .inline-controls {
+        align-items: stretch;
+      }
+
+      .source-layout {
+        margin-top: 10px;
+      }
+
+      .bar-chart {
+        height: 230px;
+        padding: 12px 8px;
+        gap: 4px;
+      }
+
+      .bar {
+        left: 14%;
+        width: 72%;
+      }
+
+      .bar-label {
+        font-size: 10px;
+      }
+
+      .source-heatmap {
+        min-width: 610px;
+        grid-template-columns: 52px repeat(12, minmax(42px, 1fr));
+        padding: 8px;
+      }
+
+      .source-heatmap .year-head,
+      .source-heatmap .month-head-small,
+      .source-heatmap .year-label,
+      .source-heatmap .source-cell {
+        font-size: 10px;
+        min-height: 25px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CPC·NOAA PSL 기후지수와 우리나라 기온·강수 월별 상관 대시보드</h1>
+    <div class="subtitle">기후인자가 0~6개월 선행하는 경우를 조절해 볼 수 있습니다. ENSO/Nino/SOI 중복은 피하고, NOAA PSL의 AO·NAO·PNA·PDO·DMI 등 비중복 모드를 추가했습니다.</div>
+  </header>
+
+  <main>
+    <section class="toolbar" aria-label="dashboard controls">
+      <div class="control">
+        <span class="label">대상</span>
+        <div class="segmented" id="targetButtons">
+          <button type="button" class="active" data-target="both">전체</button>
+          <button type="button" data-target="tempMean">기온평균</button>
+          <button type="button" data-target="tempAnomaly">기온편차</button>
+          <button type="button" data-target="rainTotal">강수누적</button>
+          <button type="button" data-target="rainAnomaly">강수편차</button>
+        </div>
+      </div>
+
+      <div class="control">
+        <label class="label" for="threshold">강조 기준 |r|</label>
+        <div class="slider-row">
+          <input id="threshold" type="range" min="0.20" max="0.70" value="0.40" step="0.05" />
+          <strong id="thresholdValue">0.40</strong>
+        </div>
+      </div>
+
+      <div class="control">
+        <label class="label" for="lag">기후인자 선행개월</label>
+        <div class="slider-row">
+          <input id="lag" type="range" min="0" max="6" value="0" step="1" />
+          <strong id="lagValue">0개월</strong>
+        </div>
+      </div>
+
+      <div class="control">
+        <span class="label">월 필터</span>
+        <div class="month-grid" id="monthButtons"></div>
+      </div>
+    </section>
+
+    <section class="summary" id="summary"></section>
+
+    <section class="panel forecast-panel">
+      <div class="panel-head">
+        <div class="panel-title">0~+6개월 3분위 확률 전망</div>
+        <div class="legend">현재 강한 기후지수 신호와 월별 지연상관 근거 기반</div>
+      </div>
+      <div class="inline-controls" style="margin-bottom:12px">
+        <div class="control" style="min-width:220px">
+          <label class="label" for="forecastZThreshold">전망 신호 기준 |z|</label>
+          <div class="slider-row">
+            <input id="forecastZThreshold" type="range" min="0" max="2.5" value="1" step="0.1" />
+            <strong id="forecastZValue">1.0</strong>
+          </div>
+        </div>
+        <div class="control" style="min-width:220px">
+          <label class="label" for="forecastRThreshold">전망 상관 기준 |r|</label>
+          <div class="slider-row">
+            <input id="forecastRThreshold" type="range" min="0" max="0.80" value="0.40" step="0.05" />
+            <strong id="forecastRValue">0.40</strong>
+          </div>
+        </div>
+        <label class="control" style="min-width:220px;display:flex;gap:8px;align-items:center">
+          <input id="useOptimizedForecastThresholds" type="checkbox" checked />
+          <span class="label" style="margin:0">3년 검증 최적 기준 적용</span>
+        </label>
+      </div>
+      <div class="forecast-grid" id="forecastGrid"></div>
+    </section>
+
+    <section class="sst-layout">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">전지구 해수면 온도 편차 신호</div>
+          <div class="sst-controls">
+            <span>|z| ≥ <strong id="sstZValue">1.0</strong></span>
+            <input id="sstZThreshold" type="range" min="0" max="2.5" value="1" step="0.1" />
+            <span>cold</span><span class="ramp"></span><span>warm</span>
+          </div>
+        </div>
+        <div class="sst-map" id="sstMap"></div>
+      </div>
+      <aside class="panel">
+        <div class="panel-head">
+          <div class="panel-title">현재 신호와 관련 지수</div>
+          <div class="legend" id="sstSignalCount"></div>
+        </div>
+        <div class="sst-list" id="sstSignalList"></div>
+      </aside>
+    </section>
+
+    <section class="layout">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title" id="heatmapTitle">월별 상관 히트맵</div>
+          <div class="legend"><span>-0.65</span><span class="ramp"></span><span>+0.65</span></div>
+        </div>
+        <div class="heatmap-wrap">
+          <div class="heatmap" id="heatmap"></div>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <div class="panel-head">
+          <div class="panel-title">상관 순위 목록, lag 0~6 전체</div>
+          <div class="legend"><span>|r| ≥ 0.40</span><span id="rowCount"></span></div>
+        </div>
+        <div class="detail" id="indexDetail"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>순위</th>
+                <th>지수</th>
+                <th>대상</th>
+                <th>월</th>
+                <th>선행</th>
+                <th>r</th>
+                <th>n</th>
+              </tr>
+            </thead>
+            <tbody id="topTable"></tbody>
+          </table>
+        </div>
+      </aside>
+    </section>
+
+    <section class="source-layout">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">월별 원자료</div>
+          <div class="inline-controls">
+            <div class="mini-segmented" id="climateMetricButtons">
+              <button type="button" data-climate-metric="tempMean">기온평균</button>
+              <button type="button" class="active" data-climate-metric="tempAnomaly">기온편차</button>
+              <button type="button" data-climate-metric="rainTotal">강수누적</button>
+              <button type="button" data-climate-metric="rainAnomaly">강수편차</button>
+            </div>
+            <select id="climateYear"></select>
+          </div>
+        </div>
+        <div class="bar-chart" id="climateBars"></div>
+        <div class="source-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>월</th>
+                <th>기온평균</th>
+                <th>기온편차</th>
+                <th>강수누적</th>
+                <th>강수편차</th>
+              </tr>
+            </thead>
+            <tbody id="climateTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title" id="sourceHeatmapTitle">연·월 원자료 히트맵</div>
+          <div class="legend"><span id="sourceLegendLeft"></span><span class="ramp"></span><span id="sourceLegendRight"></span></div>
+        </div>
+        <div class="heatmap-wrap">
+          <div class="source-heatmap" id="sourceHeatmap"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel roc-panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">3년 블록 ROC 전망 스킬</div>
+          <div class="legend">검증기간을 3년씩 떼어놓고 나머지 기간으로 기준과 상관을 재계산한 hindcast 결과</div>
+        </div>
+      </div>
+      <div class="roc-summary" id="rocSummary"></div>
+      <div class="roc-chart" id="rocChart"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>변수</th><th>Lead</th><th>|z|</th><th>|r|</th><th>평균 AUC</th><th>표준편차</th><th>최소 AUC</th><th>커버리지</th><th>평균 근거</th></tr>
+          </thead>
+          <tbody id="rocThresholdTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const csvUrl = "outputs/korea_monthly_all_cpc_index_correlations.csv";
+    const climateCsvUrl = "outputs/korea_monthly_temperature_precipitation_series.csv";
+    const sstCsvUrl = "outputs/global_sst_signal_status.csv";
+    const forecastCsvUrl = "outputs/korea_tercile_forecast_from_climate_signals.csv";
+    const indexSignalCsvUrl = "outputs/all_climate_index_monthly_zscores.csv";
+    const optimalThresholdCsvUrl = "outputs/optimized_forecast_thresholds.csv";
+    const rocSkillCsvUrl = "outputs/hindcast_roc_skill_3yr.csv";
+    const rocSummaryCsvUrl = "outputs/hindcast_threshold_skill_summary.csv";
+    const landMapUrl = "data/maps/land-110m.json";
+    const months = Array.from({ length: 12 }, (_, i) => i + 1);
+    const state = { target: "both", threshold: 0.40, month: "all", lag: 0, climateMetric: "tempAnomaly", climateYear: null, sstZThreshold: 1.0, forecastZThreshold: 1.0, forecastRThreshold: 0.40, useOptimizedForecastThresholds: true };
+    let rows = [];
+    let indices = [];
+    let climateRows = [];
+    let climateYears = [];
+    let sstRows = [];
+    let forecastRows = [];
+    let indexSignalRows = [];
+    let optimalThresholdRows = [];
+    let rocSkillRows = [];
+    let rocSummaryRows = [];
+    let selectedSstRegion = null;
+    let selectedIndex = null;
+    let landPathMarkup = "";
+
+    function asNumber(value) {
+      if (value === null || value === undefined || value === "") return null;
+      const n = Number(value);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function fmt(value, digits = 2, fallback = "-") {
+      return Number.isFinite(value) ? value.toFixed(digits) : fallback;
+    }
+
+    function fetchFresh(url, type = "text") {
+      const sep = url.includes("?") ? "&" : "?";
+      return fetch(`${url}${sep}_=${Date.now()}`, { cache: "no-store" }).then(response => {
+        if (!response.ok) throw new Error(`${url} load failed: ${response.status}`);
+        return type === "json" ? response.json() : response.text();
+      });
+    }
+
+    const baseCpc = "https://www.cpc.ncep.noaa.gov/data/indices/";
+    const indexMeta = {
+      CPac850_trade_wind: windMeta("Central Pacific 850 mb trade wind index", "175°W-140°W, 5°N-5°S", "cpac850", [[185, 220, -5, 5, "Central Pacific"]]),
+      EPac850_trade_wind: windMeta("East Pacific 850 mb trade wind index", "135°W-120°W, 5°N-5°S", "epac850", [[225, 240, -5, 5, "East Pacific"]]),
+      WPac850_trade_wind: windMeta("West Pacific 850 mb trade wind index", "135°E-180°W, 5°N-5°S", "wpac850", [[135, 180, -5, 5, "West Pacific"]]),
+      ZonalWind200: {
+        title: "200 mb zonal wind index",
+        mode: "Upper-level equatorial wind",
+        domain: "165°W-110°W along the equator",
+        source: "zwnd200",
+        meaning: "적도 동태평양 상층의 동서바람을 나타냅니다. ENSO 시기 대류와 워커순환 변화의 대기 반응을 보는 지수입니다.",
+        interpretation: "양수/음수 방향은 자료 정의상 서풍/동풍 성분 변화로 해석합니다.",
+        boxes: [[195, 250, -5, 5, "200 mb wind"]]
+      },
+      QBO_U30: qboMeta("QBO 30 mb zonal wind index", "30 mb", "qbo.u30.index"),
+      QBO_U50: qboMeta("QBO 50 mb zonal wind index", "50 mb", "qbo.u50.index"),
+      Darwin_SLP: pointMeta("Darwin sea-level pressure", "Darwin, northern Australia", "darwin", "호주 Darwin의 해면기압입니다. Tahiti SLP와 함께 SOI 계산의 한 축으로 쓰입니다.", 130.8, -12.5),
+      Tahiti_SLP: pointMeta("Tahiti sea-level pressure", "Tahiti, central South Pacific", "tahiti", "남태평양 Tahiti의 해면기압입니다. Darwin SLP와 함께 남방진동의 동서 기압차를 나타냅니다.", 210.4, -17.7),
+      SOI: {
+        title: "Southern Oscillation Index",
+        mode: "Tahiti-Darwin pressure contrast",
+        domain: "Standardized Tahiti SLP minus standardized Darwin SLP",
+        source: "soi",
+        meaning: "Tahiti와 Darwin의 표준화 해면기압 차입니다. 전통적인 ENSO 대기 지표입니다.",
+        interpretation: "대체로 양의 SOI는 La Niña 쪽, 음의 SOI는 El Niño 쪽 대기 상태와 관련됩니다.",
+        points: [[210.4, -17.7, "Tahiti"], [130.8, -12.5, "Darwin"]]
+      },
+      Indonesia_SLP_anom: pointMeta("Indonesia SLP anomaly", "Equatorial Indonesia", "rindo_slpa.for", "인도네시아 부근의 표준화 해면기압 편차입니다. Equatorial SOI 구성 요소 중 하나입니다.", 120, 0),
+      Eq_EastPac_SLP_anom: pointMeta("Equatorial eastern Pacific SLP anomaly", "Equatorial eastern Pacific", "repac_slpa.for", "적도 동태평양의 표준화 해면기압 편차입니다. Equatorial SOI 구성 요소 중 하나입니다.", 240, 0),
+      Equatorial_SOI: {
+        title: "Equatorial Southern Oscillation Index",
+        mode: "Equatorial east-west pressure contrast",
+        domain: "Indonesia SLP and equatorial eastern Pacific SLP",
+        source: "reqsoi.for",
+        meaning: "인도네시아와 적도 동태평양의 해면기압 대비를 이용한 SOI 계열 지수입니다.",
+        interpretation: "ENSO에 따른 적도 태평양 동서 기압 구조 변화를 봅니다.",
+        points: [[120, 0, "Indonesia"], [240, 0, "East Pacific"]]
+      },
+      OLR_160E_160W: null,
+      "OLR_160E-160W": olrMeta("Outgoing longwave radiation, equator", "160°E-160°W, equatorial belt", "olr", [[160, 200, -5, 5, "OLR"]]),
+      CPOLR_anom: olrMeta("Central Pacific OLR anomaly", "170°E-140°W, 5°S-5°N", "cpolr.mth.91-20.ascii", [[170, 220, -5, 5, "CP OLR"]]),
+      Zonal500mb_temp: {
+        title: "Zonally averaged 500 mb temperature",
+        mode: "Atmospheric temperature",
+        domain: "Zonal average at 500 mb",
+        source: "z500t",
+        meaning: "500 mb 고도 부근의 대기 온도 지수입니다. 특정 해역보다는 대기 중층 온도장의 변화를 봅니다.",
+        interpretation: "값의 부호와 크기는 CPC 자료의 정의를 기준으로 해석합니다.",
+        atmosphere: "500 mb"
+      },
+      SSTOI_NAtl_anom: atlMeta("North Atlantic SST anomaly", "5°N-20°N, 60°W-30°W", "sstoi.atl.indices", [[300, 330, 5, 20, "NATL"]]),
+      SSTOI_SAtl_anom: atlMeta("South Atlantic SST anomaly", "0°S-20°S, 30°W-10°E", "sstoi.atl.indices", [[330, 360, -20, 0, "SATL"], [0, 10, -20, 0, "SATL"]]),
+      SSTOI_TropAtl_anom: atlMeta("Tropical Atlantic SST anomaly", "10°S-10°N, 0°-360°", "sstoi.atl.indices", [[0, 360, -10, 10, "TROP"]]),
+      Detrended_Nino3_4_anom: null,
+      "Detrended_Nino3.4_anom": ninoMeta("Detrended Niño 3.4 monthly anomaly", "Niño 3.4, 5°N-5°S, 170°W-120°W", "detrend.nino34.ascii.txt", [[190, 240, -5, 5, "Niño 3.4"]]),
+      ONI: ninoMeta("Oceanic Niño Index", "3-month running mean in Niño 3.4, 5°N-5°S, 170°W-120°W", "oni.ascii.txt", [[190, 240, -5, 5, "ONI"]]),
+      RONI: ninoMeta("Relative Oceanic Niño Index", "Relative 3-month running mean in Niño 3.4, 5°N-5°S, 170°W-120°W", "RONI.ascii.txt", [[190, 240, -5, 5, "RONI"]]),
+      Nino3_4_3month_91_20: null,
+      "Nino3.4_3month_91-20": ninoMeta("Seasonal Niño 3.4 anomaly", "3-month running mean in Niño 3.4, 5°N-5°S, 170°W-120°W", "3mth.nino34.91-20.ascii.txt", [[190, 240, -5, 5, "Niño 3.4"]]),
+      RelativeMonthly_Nino3_4: null,
+      "RelativeMonthly_Nino3.4": ninoMeta("Monthly relative Niño 3.4", "Relative ERSSTv5 Niño 3.4, 5°N-5°S, 170°W-120°W", "Rnino34.ascii.txt", [[190, 240, -5, 5, "rNiño 3.4"]]),
+      Relative_Nino1_2: null,
+      "Relative_Nino1+2": ninoMeta("Monthly relative Niño 1+2", "0°-10°S, 90°W-80°W", "rel_mthsst9120.txt", [[270, 280, -10, 0, "1+2"]]),
+      Relative_Nino3: ninoMeta("Monthly relative Niño 3", "5°N-5°S, 150°W-90°W", "rel_mthsst9120.txt", [[210, 270, -5, 5, "3"]]),
+      Relative_Nino4: ninoMeta("Monthly relative Niño 4", "5°N-5°S, 160°E-150°W", "rel_mthsst9120.txt", [[160, 210, -5, 5, "4"]]),
+      "Relative_Nino3.4": ninoMeta("Monthly relative Niño 3.4", "5°N-5°S, 170°W-120°W", "rel_mthsst9120.txt", [[190, 240, -5, 5, "3.4"]]),
+      "ERSSTv5_Nino1+2_anom": ninoMeta("ERSSTv5 Niño 1+2 anomaly", "0°-10°S, 90°W-80°W", "ersst5.nino.mth.91-20.ascii", [[270, 280, -10, 0, "1+2"]]),
+      ERSSTv5_Nino3_anom: ninoMeta("ERSSTv5 Niño 3 anomaly", "5°N-5°S, 150°W-90°W", "ersst5.nino.mth.91-20.ascii", [[210, 270, -5, 5, "3"]]),
+      ERSSTv5_Nino4_anom: ninoMeta("ERSSTv5 Niño 4 anomaly", "5°N-5°S, 160°E-150°W", "ersst5.nino.mth.91-20.ascii", [[160, 210, -5, 5, "4"]]),
+      "ERSSTv5_Nino3.4_anom": ninoMeta("ERSSTv5 Niño 3.4 anomaly", "5°N-5°S, 170°W-120°W", "ersst5.nino.mth.91-20.ascii", [[190, 240, -5, 5, "3.4"]]),
+      NOAA_PSL_AO: {
+        title: "Arctic Oscillation (AO)",
+        mode: "Northern Hemisphere annular mode",
+        domain: "1000 mb height / pressure pattern north of 20°N",
+        source: "ao.data",
+        sourceBase: "https://psl.noaa.gov/data/correlation/",
+        provider: "NOAA PSL / CPC",
+        meaning: "북반구 중·고위도와 북극권 사이의 대기 압력 배치를 나타내는 지수입니다.",
+        interpretation: "양의 AO는 북극 주변 제트와 극소용돌이가 상대적으로 강한 상태, 음의 AO는 중위도 한기 남하 가능성과 관련해 해석됩니다.",
+        annular: "Arctic / 20°N-90°N"
+      },
+      NOAA_PSL_AAO_SAM: {
+        title: "Antarctic Oscillation / SAM",
+        mode: "Southern Hemisphere annular mode",
+        domain: "700 mb height pattern south of 20°S",
+        source: "aao.data",
+        sourceBase: "https://psl.noaa.gov/data/correlation/",
+        provider: "NOAA PSL / CPC",
+        meaning: "남반구 환상모드(SAM/AAO)를 나타내는 지수입니다.",
+        interpretation: "남반구 편서풍대와 극 주변 순환 강도의 변화를 보는 지수로, ENSO와 중복되지 않는 대기 원격상관 모드입니다.",
+        annular: "Antarctic / 20°S-90°S"
+      },
+      NOAA_PSL_NAO: {
+        title: "North Atlantic Oscillation (NAO)",
+        mode: "North Atlantic pressure dipole",
+        domain: "Azores High and Icelandic Low pressure contrast",
+        source: "nao.data",
+        sourceBase: "https://psl.noaa.gov/data/correlation/",
+        provider: "NOAA PSL / NOAA NCEI",
+        meaning: "아조레스 고기압과 아이슬란드 저기압 사이의 북대서양 기압 쌍극자 변동입니다.",
+        interpretation: "유럽·북대서양 겨울 순환과 폭풍 경로를 설명하는 대표 원격상관 지수입니다.",
+        points: [[332, 38, "Azores"], [338, 65, "Iceland"]]
+      },
+      NOAA_PSL_PNA: {
+        title: "Pacific-North American pattern (PNA)",
+        mode: "Pacific-North American teleconnection",
+        domain: "North Pacific and North America wave-train pattern",
+        source: "pna.data",
+        sourceBase: "https://psl.noaa.gov/data/correlation/",
+        provider: "NOAA PSL / CPC",
+        meaning: "북태평양-북미 지역의 대기 파동열 패턴을 나타내는 원격상관 지수입니다.",
+        interpretation: "동아시아 제트, 북태평양 고기압/저기압 배치, 북미 기온 패턴과 함께 해석됩니다.",
+        boxes: [[160, 250, 25, 60, "North Pacific"], [235, 295, 30, 60, "N. America"]]
+      },
+      NOAA_PSL_WP: {
+        title: "West Pacific pattern (WP)",
+        mode: "Western Pacific teleconnection",
+        domain: "NE Asia and western Pacific pressure anomaly dipole",
+        source: "wp.data",
+        sourceBase: "https://psl.noaa.gov/data/correlation/",
+        provider: "NOAA PSL / CPC",
+        meaning: "동북아시아와 서태평양 남쪽 영역 사이의 대기 쌍극자 패턴입니다.",
+        interpretation: "한국 주변 겨울철 순환장과 비교할 가치가 있는, ENSO와 구분되는 북서태평양 원격상관 지수입니다.",
+        boxes: [[120, 160, 35, 60, "NE Asia"], [125, 165, 5, 25, "W. Pacific"]]
+      },
+      NOAA_PSL_PDO: {
+        title: "Pacific Decadal Oscillation (PDO)",
+        mode: "North Pacific SST decadal mode",
+        domain: "North Pacific SST anomaly pattern, poleward of about 20°N",
+        source: "pdo.data",
+        sourceBase: "https://psl.noaa.gov/data/correlation/",
+        provider: "NOAA PSL",
+        meaning: "북태평양 해수면온도의 장주기 변동 모드입니다.",
+        interpretation: "ENSO보다 긴 시간 규모의 북태평양 배경 상태를 나타내며, Nino 해역 지수와 중복되지 않도록 별도 모드로 추가했습니다.",
+        boxes: [[120, 250, 20, 60, "North Pacific"]]
+      },
+      NOAA_PSL_NP: {
+        title: "North Pacific Index (NP)",
+        mode: "North Pacific sea-level pressure",
+        domain: "North Pacific SLP, broad mid-latitude sector",
+        source: "np.data",
+        sourceBase: "https://psl.noaa.gov/data/correlation/",
+        provider: "NOAA PSL / NCAR",
+        meaning: "북태평양 중위도 해면기압 변동을 나타내는 지수입니다.",
+        interpretation: "알류샨 저기압 등 북태평양 순환의 월별·장주기 변동을 볼 때 사용합니다.",
+        boxes: [[160, 240, 30, 65, "NP SLP"]]
+      },
+      NOAA_PSL_DMI: {
+        title: "Dipole Mode Index (DMI / IOD)",
+        mode: "Indian Ocean Dipole",
+        domain: "Western Indian Ocean minus southeastern tropical Indian Ocean SST anomaly",
+        source: "dmi.had.long.data",
+        sourceBase: "https://psl.noaa.gov/gcos_wgsp/Timeseries/Data/",
+        provider: "NOAA PSL",
+        meaning: "열대 인도양 서부와 동부의 해수면온도 경도 차이를 나타내는 Indian Ocean Dipole 지수입니다.",
+        interpretation: "한국 여름·가을 기후와 원격상관 가능성이 있어 ENSO와 별도로 확인할 가치가 있습니다.",
+        boxes: [[50, 70, -10, 10, "WTIO"], [90, 110, -10, 0, "SETIO"]]
+      },
+      NOAA_PSL_TNA: atlMeta("Tropical North Atlantic Index", "5.5°N-23.5°N, 15°W-57.5°W", "tna.data", [[302.5, 345, 5.5, 23.5, "TNA"]]),
+      NOAA_PSL_TSA: atlMeta("Tropical South Atlantic Index", "0°-20°S, 10°E-30°W", "tsa.data", [[330, 360, -20, 0, "TSA"], [0, 10, -20, 0, "TSA"]]),
+      NOAA_PSL_AMM: atlMeta("Atlantic Meridional Mode", "Tropical Atlantic meridional SST-gradient mode", "amm.data", [[302.5, 345, 5, 23.5, "TNA"], [330, 360, -20, 0, "TSA"], [0, 10, -20, 0, "TSA"]]),
+      NOAA_PSL_WHWP: {
+        title: "Western Hemisphere Warm Pool",
+        mode: "Warm-pool SST",
+        domain: "Gulf of Mexico, Caribbean, western tropical Atlantic and eastern tropical Pacific",
+        source: "whwp.data",
+        sourceBase: "https://psl.noaa.gov/data/correlation/",
+        provider: "NOAA PSL",
+        meaning: "서반구 온난수역의 SST 면적/강도와 관련된 지수입니다.",
+        interpretation: "카리브해·멕시코만·열대 대서양과 동태평양의 온난수역 배경장을 볼 때 참고합니다.",
+        boxes: [[260, 305, -5, 25, "WHWP"], [285, 360, 0, 25, "WHWP"]]
+      }
+    };
+
+    const sstRegions = {
+      "Nino 1+2": { boxes: [[270, 280, -10, 0, "Nino 1+2"]] },
+      "Nino 3": { boxes: [[210, 270, -5, 5, "Nino 3"]] },
+      "Nino 3.4": { boxes: [[190, 240, -5, 5, "Nino 3.4"]] },
+      "Nino 4": { boxes: [[160, 210, -5, 5, "Nino 4"]] },
+      "Tropical North Atlantic": { boxes: [[302.5, 345, 5.5, 23.5, "TNA"]] },
+      "Tropical South Atlantic": { boxes: [[330, 360, -20, 0, "TSA"], [0, 10, -20, 0, "TSA"]] },
+      "Atlantic Meridional Mode": { boxes: [[302.5, 345, 5, 23.5, "AMM"], [330, 360, -20, 0, "AMM"], [0, 10, -20, 0, "AMM"]] },
+      "Western Hemisphere Warm Pool": { boxes: [[260, 305, -5, 25, "WHWP"], [285, 360, 0, 25, "WHWP"]] },
+      "North Pacific PDO": { boxes: [[120, 250, 20, 60, "PDO"]] },
+      "Indian Ocean Dipole": { boxes: [[50, 70, -10, 10, "WTIO"], [90, 110, -10, 0, "SETIO"]] }
+    };
+
+    const sstLabelPositions = {
+      "Nino 1+2": [286, 58],
+      "Nino 3": [256, 46],
+      "Nino 3.4": [228, 34],
+      "Nino 4": [178, 34],
+      "Tropical North Atlantic": [326, 40],
+      "Tropical South Atlantic": [334, 112],
+      "Atlantic Meridional Mode": [318, 78],
+      "Western Hemisphere Warm Pool": [300, 66],
+      "North Pacific PDO": [184, 24],
+      "Indian Ocean Dipole": [76, 82]
+    };
+
+    function ninoMeta(title, domain, source, boxes) {
+      return { title, mode: "Pacific SST / ENSO", domain, source, boxes, meaning: "적도 태평양 해수면온도 편차를 이용한 ENSO 계열 지수입니다.", interpretation: "양수는 대체로 El Niño 쪽, 음수는 La Niña 쪽 해양 상태와 관련됩니다." };
+    }
+
+    function windMeta(title, domain, source, boxes) {
+      return { title, mode: "Equatorial wind", domain, source, boxes, meaning: "적도 태평양 하층 무역풍의 변화를 나타냅니다.", interpretation: "ENSO에 따른 워커순환과 하층 동서바람 변화를 해석할 때 사용합니다." };
+    }
+
+    function qboMeta(title, level, source) {
+      return { title, mode: "Stratospheric wind / QBO", domain: `Singapore-equatorial zonal wind, ${level}`, source, atmosphere: level, meaning: "성층권 적도 동서바람의 준2년 진동(QBO)을 나타내는 지수입니다.", interpretation: "열대 성층권 순환 상태를 보며, ENSO와는 다른 대기 내부 변동 성격이 강합니다." };
+    }
+
+    function pointMeta(title, domain, source, meaning, lon, lat) {
+      return { title, mode: "Sea-level pressure", domain, source, meaning, interpretation: "해면기압의 월별 값 또는 표준화 편차를 사용합니다.", points: [[lon, lat, title.replace(" sea-level pressure", "")]] };
+    }
+
+    function olrMeta(title, domain, source, boxes) {
+      return { title, mode: "Tropical convection / OLR", domain, source, boxes, meaning: "외향장파복사(OLR)는 열대 대류 활동을 간접적으로 나타냅니다. 낮은 OLR은 보통 더 강한 대류·구름을 뜻합니다.", interpretation: "ENSO에 따른 열대 대류 중심의 이동을 볼 때 사용합니다." };
+    }
+
+    function atlMeta(title, domain, source, boxes) {
+      return { title, mode: "Atlantic SST", domain, source, boxes, meaning: "대서양 해수면온도 편차 지수입니다.", interpretation: "ENSO 계열은 아니지만 원격상관이나 열대 해수면온도 배경장을 볼 때 참고합니다." };
+    }
+
+    function sourceBaseFor(meta) {
+      if (meta.sourceBase) return meta.sourceBase;
+      if (["tna.data", "tsa.data", "amm.data", "whwp.data", "pdo.data", "np.data", "ao.data", "aao.data", "nao.data", "pna.data", "wp.data"].includes(meta.source)) {
+        return "https://psl.noaa.gov/data/correlation/";
+      }
+      return baseCpc;
+    }
+
+    function parseCsv(text) {
+      text = text.replace(/^\uFEFF/, "");
+      const lines = text.trim().split(/\r?\n/);
+      const headers = splitCsvLine(lines.shift());
+      return lines.map(line => {
+        const values = splitCsvLine(line);
+        const row = {};
+        headers.forEach((h, i) => row[h] = values[i] ?? "");
+        row.Month = asNumber(row.Month);
+        row.LagMonths = asNumber(row.LagMonths) ?? 0;
+        row.TempMean_R = asNumber(row.TempMean_R);
+        row.TempMean_N = asNumber(row.TempMean_N) ?? 0;
+        row.TempAnomaly_R = asNumber(row.TempAnomaly_R);
+        row.TempAnomaly_N = asNumber(row.TempAnomaly_N) ?? 0;
+        row.RainTotal_R = asNumber(row.RainTotal_R);
+        row.RainTotal_N = asNumber(row.RainTotal_N) ?? 0;
+        row.RainAnomaly_R = asNumber(row.RainAnomaly_R);
+        row.RainAnomaly_N = asNumber(row.RainAnomaly_N) ?? 0;
+        row.Temp_R = asNumber(row.Temp_R);
+        row.Temp_N = asNumber(row.Temp_N) ?? 0;
+        row.Rain_R = asNumber(row.Rain_R);
+        row.Rain_N = asNumber(row.Rain_N) ?? 0;
+        return row;
+      });
+    }
+
+    function splitCsvLine(line) {
+      const out = [];
+      let current = "";
+      let quoted = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"' && line[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else if (ch === '"') {
+          quoted = !quoted;
+        } else if (ch === "," && !quoted) {
+          out.push(current);
+          current = "";
+        } else {
+          current += ch;
+        }
+      }
+      out.push(current);
+      return out;
+    }
+
+    function colorFor(value) {
+      if (value === null || Number.isNaN(value)) return "#f3f4f6";
+      const clamped = Math.max(-0.65, Math.min(0.65, value));
+      const blue = [33, 102, 172];
+      const white = [247, 247, 247];
+      const red = [178, 24, 43];
+      const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",")})`;
+      return clamped < 0
+        ? mix(blue, white, (clamped + 0.65) / 0.65)
+        : mix(white, red, clamped / 0.65);
+    }
+
+    function colorScale(value, min, max) {
+      if (value === null || Number.isNaN(value)) return "#f3f4f6";
+      if (min < 0 && max > 0) {
+        const limit = Math.max(Math.abs(min), Math.abs(max));
+        const clamped = Math.max(-limit, Math.min(limit, value));
+        const blue = [33, 102, 172];
+        const white = [247, 247, 247];
+        const red = [178, 24, 43];
+        const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",")})`;
+        return clamped < 0 ? mix(blue, white, (clamped + limit) / limit) : mix(white, red, clamped / limit);
+      }
+      const t = (value - min) / Math.max(0.0001, max - min);
+      const a = [232, 244, 248];
+      const b = [23, 107, 135];
+      return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * Math.max(0, Math.min(1, t)))).join(",")})`;
+    }
+
+    function textColor(value) {
+      return Math.abs(value ?? 0) >= 0.43 ? "#fff" : "#17202a";
+    }
+
+    function normalizeLon360(lon) {
+      return ((lon % 360) + 360) % 360;
+    }
+
+    function wrapLon180(lon) {
+      const wrapped = ((lon + 180) % 360 + 360) % 360 - 180;
+      return wrapped === -180 && lon > 0 ? 180 : wrapped;
+    }
+
+    function projectX(lon) {
+      return 36 + (wrapLon180(lon) + 180) / 360 * 308;
+    }
+
+    function projectY(lat) {
+      const maxLat = 75;
+      const minLat = -60;
+      const clamped = Math.max(minLat, Math.min(maxLat, lat));
+      return 18 + (maxLat - clamped) / (maxLat - minLat) * 104;
+    }
+
+    function svgBox([lon1, lon2, lat1, lat2, label]) {
+      return splitLonRange(lon1, lon2).map(([a, b]) => {
+        const x = projectX(a);
+        const y = projectY(lat2);
+        const w = Math.max(2, projectX(b) - x);
+        const h = Math.max(2, projectY(lat1) - y);
+        return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#f9c74f" fill-opacity="0.72" stroke="#8a5a00" stroke-width="1.5"></rect>
+          <text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle" font-size="10" font-weight="700" fill="#3f2d00">${label}</text>`;
+      }).join("");
+    }
+
+    function svgPoint([lon, lat, label]) {
+      const x = projectX(lon);
+      const y = projectY(lat);
+      return `<circle cx="${x}" cy="${y}" r="5" fill="#ef476f" stroke="#7f1d1d" stroke-width="1.5"></circle>
+        <text x="${x + 8}" y="${y - 7}" font-size="10" font-weight="700" fill="#7f1d1d">${label}</text>`;
+    }
+
+    function mapPolygon(points, className = "land-fallback") {
+      const coords = points.map(([lon, lat]) => `${projectX(lon).toFixed(1)},${projectY(lat).toFixed(1)}`).join(" ");
+      return `<polygon points="${coords}" class="${className}"></polygon>`;
+    }
+
+    function splitLonRange(lon1, lon2) {
+      if (Math.abs(lon2 - lon1) >= 360) return [[-180, 180]];
+      const start = normalizeLon360(lon1);
+      let end = normalizeLon360(lon2);
+      if (end === 0 && lon2 > lon1) end = 360;
+      const rawRanges = end >= start ? [[start, end]] : [[start, 360], [0, end]];
+      const ranges = [];
+      for (const [a, b] of rawRanges) {
+        if (a < 180 && b > 180) {
+          ranges.push([a, 180], [-180, b - 360]);
+        } else if (a >= 180) {
+          ranges.push([a - 360, b - 360]);
+        } else {
+          ranges.push([a, b]);
+        }
+      }
+      return ranges
+        .map(([a, b]) => [Math.max(-180, Math.min(180, a)), Math.max(-180, Math.min(180, b))])
+        .filter(([a, b]) => b > a)
+        .sort((left, right) => left[0] - right[0]);
+    }
+
+    function decodeTopoArc(topology, arcIndex) {
+      const arcs = topology.arcs;
+      const transform = topology.transform;
+      const rawIndex = arcIndex < 0 ? ~arcIndex : arcIndex;
+      const raw = arcs[rawIndex];
+      let x = 0;
+      let y = 0;
+      const coords = raw.map(([dx, dy]) => {
+        x += dx;
+        y += dy;
+        return [
+          x * transform.scale[0] + transform.translate[0],
+          y * transform.scale[1] + transform.translate[1]
+        ];
+      });
+      return arcIndex < 0 ? coords.reverse() : coords;
+    }
+
+    function pathFromRing(coords) {
+      if (!coords.length) return "";
+      let path = "";
+      let previousX = null;
+      for (const [lon, lat] of coords) {
+        const x = projectX(lon);
+        const y = projectY(lat);
+        if (previousX === null || Math.abs(x - previousX) > 150) {
+          path += `M${x.toFixed(1)},${y.toFixed(1)}`;
+        } else {
+          path += `L${x.toFixed(1)},${y.toFixed(1)}`;
+        }
+        previousX = x;
+      }
+      return path + "Z";
+    }
+
+    function buildLandPathMarkup(topology) {
+      const land = topology.objects?.land?.geometries || [];
+      const paths = [];
+      for (const geometry of land) {
+        const polygons = geometry.type === "Polygon" ? [geometry.arcs] : geometry.arcs;
+        for (const polygon of polygons) {
+          let d = "";
+          for (const ring of polygon) {
+            let coords = [];
+            for (const arcIndex of ring) {
+              const arcCoords = decodeTopoArc(topology, arcIndex);
+              coords = coords.concat(coords.length ? arcCoords.slice(1) : arcCoords);
+            }
+            d += pathFromRing(coords);
+          }
+          if (d) paths.push(`<path d="${d}" class="land"></path>`);
+        }
+      }
+      return paths.join("");
+    }
+
+    function fallbackWorldMap() {
+      const land = [
+        [[230, 28], [245, 30], [258, 20], [276, 18], [290, 11], [302, 8], [314, 12], [324, 22], [328, 34], [314, 45], [292, 50], [268, 49], [248, 44], [236, 36]],
+        [[285, 12], [300, 9], [315, -2], [322, -14], [315, -26], [302, -34], [292, -22], [286, -8]],
+        [[330, 30], [350, 35], [10, 34], [25, 28], [35, 15], [28, 3], [12, -6], [350, -8], [338, 2]],
+        [[20, 30], [42, 32], [58, 22], [52, 8], [38, 0], [27, 8]],
+        [[72, 27], [92, 29], [112, 23], [128, 14], [142, 12], [154, 2], [148, -8], [130, -10], [112, -4], [96, 8], [78, 12]],
+        [[112, -10], [130, -15], [146, -22], [152, -32], [134, -37], [116, -29], [106, -18]],
+        [[135, -12], [154, -11], [166, -20], [154, -29], [138, -25]],
+        [[160, 46], [178, 50], [197, 47], [210, 38], [198, 30], [178, 31], [162, 37]],
+        [[255, 10], [268, 8], [276, 0], [270, -8], [256, -5]],
+        [[45, -12], [53, -15], [50, -25], [40, -22]]
+      ];
+      return land.map(poly => mapPolygon(poly)).join("");
+    }
+
+    function worldMapBackground() {
+      return `
+        <rect x="20" y="14" width="340" height="116" rx="8" fill="#dff0f7" stroke="#c7d7e0"></rect>
+        <g opacity="0.95">
+          ${landPathMarkup || fallbackWorldMap()}
+        </g>
+        <g stroke="#9fc3d3" stroke-width="0.7" opacity="0.75">
+          <line x1="${projectX(-120)}" y1="14" x2="${projectX(-120)}" y2="130"></line>
+          <line x1="${projectX(-60)}" y1="14" x2="${projectX(-60)}" y2="130"></line>
+          <line x1="${projectX(0)}" y1="14" x2="${projectX(0)}" y2="130" stroke-dasharray="4 4"></line>
+          <line x1="${projectX(60)}" y1="14" x2="${projectX(60)}" y2="130"></line>
+          <line x1="${projectX(120)}" y1="14" x2="${projectX(120)}" y2="130"></line>
+          <line x1="20" y1="${projectY(20)}" x2="360" y2="${projectY(20)}"></line>
+          <line x1="20" y1="${projectY(0)}" x2="360" y2="${projectY(0)}" stroke-dasharray="4 4"></line>
+          <line x1="20" y1="${projectY(-20)}" x2="360" y2="${projectY(-20)}"></line>
+        </g>`;
+    }
+
+    function domainFigure(meta) {
+      if (!meta) return "";
+      if (meta.atmosphere) {
+        return `<svg viewBox="0 0 380 150" width="100%" height="150" role="img" aria-label="atmospheric layer schematic">
+          <rect x="22" y="18" width="336" height="108" rx="8" fill="#eef7fb" stroke="#c7d7e0"></rect>
+          <line x1="48" y1="96" x2="332" y2="96" stroke="#9db2bf" stroke-width="2"></line>
+          <line x1="48" y1="64" x2="332" y2="64" stroke="#176b87" stroke-width="4"></line>
+          <text x="190" y="42" text-anchor="middle" font-size="13" font-weight="800" fill="#17202a">${meta.mode}</text>
+          <text x="190" y="60" text-anchor="middle" font-size="11" fill="#667085">${meta.domain}</text>
+          <text x="190" y="86" text-anchor="middle" font-size="12" font-weight="800" fill="#176b87">대표 층: ${meta.atmosphere}</text>
+          <text x="190" y="119" text-anchor="middle" font-size="10" fill="#667085">schematic, not a map projection</text>
+        </svg>`;
+      }
+      if (meta.annular) {
+        const isNorth = meta.annular.includes("Arctic");
+        const y = isNorth ? projectY(30) : projectY(-30);
+        return `<svg viewBox="0 0 380 150" width="100%" height="150" role="img" aria-label="annular mode domain map">
+          <style>
+            .land { fill: #c9d8c5; stroke: #8fa48e; stroke-width: 0.8; }
+            .coast-label { font-size: 9px; fill: #607080; font-weight: 700; }
+          </style>
+          ${worldMapBackground()}
+          <rect x="24" y="${isNorth ? 14 : y}" width="332" height="${isNorth ? y - 14 : 130 - y}" fill="#f9c74f" fill-opacity="0.42" stroke="#8a5a00" stroke-width="1.5"></rect>
+          <text x="190" y="${isNorth ? 40 : 112}" text-anchor="middle" font-size="12" font-weight="800" fill="#3f2d00">${meta.annular}</text>
+          <text x="190" y="144" text-anchor="middle" font-size="10" fill="#667085">annular-mode schematic</text>
+        </svg>`;
+      }
+      const boxes = (meta.boxes || []).map(svgBox).join("");
+      const points = (meta.points || []).map(svgPoint).join("");
+      return `<svg viewBox="0 0 380 150" width="100%" height="150" role="img" aria-label="climate index domain map">
+        <style>
+          .land { fill: #c9d8c5; stroke: #8fa48e; stroke-width: 0.8; }
+          .coast-label { font-size: 9px; fill: #607080; font-weight: 700; }
+        </style>
+        ${worldMapBackground()}
+        <text x="${projectX(150)}" y="${projectY(23)}" class="coast-label">Asia-Pacific</text>
+        <text x="${projectX(-60)}" y="${projectY(23)}" class="coast-label">Americas</text>
+        <text x="${projectX(-120)}" y="144" text-anchor="middle" font-size="10" fill="#667085">120W</text>
+        <text x="${projectX(-60)}" y="144" text-anchor="middle" font-size="10" fill="#667085">60W</text>
+        <text x="${projectX(0)}" y="144" text-anchor="middle" font-size="10" fill="#667085">0</text>
+        <text x="${projectX(60)}" y="144" text-anchor="middle" font-size="10" fill="#667085">60E</text>
+        <text x="${projectX(120)}" y="144" text-anchor="middle" font-size="10" fill="#667085">120E</text>
+        ${boxes}${points}
+      </svg>`;
+    }
+
+    function fallbackMeta(indexName) {
+      const sample = rows.find(r => r.Index === indexName);
+      return {
+        title: indexName,
+        mode: "CPC climate index",
+        domain: "CPC data file header/domain reference",
+        source: sample?.SourceFile || "",
+        meaning: "이 지수는 CPC Monthly Atmospheric & SST Indices 목록에서 가져온 월별 기후지수입니다.",
+        interpretation: "상관 해석 전에는 원자료 파일 설명과 단위를 함께 확인하는 것이 좋습니다."
+      };
+    }
+
+    function renderDetail(indexName) {
+      selectedIndex = indexName || selectedIndex || indices[0];
+      const meta = indexMeta[selectedIndex] || fallbackMeta(selectedIndex);
+      const sourceUrl = meta.source ? `${sourceBaseFor(meta)}${meta.source}` : "https://www.cpc.ncep.noaa.gov/data/indices/";
+      const best = buildLongRows()
+        .filter(d => d.index === selectedIndex)
+        .sort((a, b) => Math.abs(b.r) - Math.abs(a.r))[0];
+      document.getElementById("indexDetail").innerHTML = `
+        <h2>${meta.title}</h2>
+        <p>${meta.meaning}</p>
+        <p>${meta.interpretation}</p>
+        <div class="detail-grid">
+          <div class="detail-key">모드</div><div>${meta.mode}</div>
+          <div class="detail-key">도메인</div><div>${meta.domain}</div>
+          <div class="detail-key">기관</div><div>${meta.provider || "NOAA CPC"}</div>
+          <div class="detail-key">자료</div><div><a href="${sourceUrl}" target="_blank" rel="noreferrer">${meta.source || "CPC indices"}</a></div>
+          <div class="detail-key">현재 최대</div><div>${best ? `${best.target} ${best.month}월, ${best.lag}개월 선행, r=${fmt(best.r, 3)}` : "-"}</div>
+        </div>
+        <div class="domain-figure">${domainFigure(meta)}</div>
+      `;
+    }
+
+    function visibleTargets() {
+      const targetMap = {
+        tempMean: { key: "TempMean_R", n: "TempMean_N", label: "기온평균" },
+        tempAnomaly: { key: "TempAnomaly_R", n: "TempAnomaly_N", label: "기온편차" },
+        rainTotal: { key: "RainTotal_R", n: "RainTotal_N", label: "강수누적" },
+        rainAnomaly: { key: "RainAnomaly_R", n: "RainAnomaly_N", label: "강수편차" }
+      };
+      if (state.target !== "both") return [targetMap[state.target]];
+      return [
+        targetMap.tempMean,
+        targetMap.tempAnomaly,
+        targetMap.rainTotal,
+        targetMap.rainAnomaly
+      ];
+    }
+
+    function passesMonth(month) {
+      return state.month === "all" || Number(state.month) === month;
+    }
+
+    function renderMonths() {
+      const box = document.getElementById("monthButtons");
+      box.innerHTML = "";
+      [{ label: "전체", value: "all" }, ...months.map(m => ({ label: `${m}`, value: String(m) }))].forEach(item => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = item.label;
+        btn.className = state.month === item.value ? "active" : "";
+        btn.addEventListener("click", () => {
+          state.month = item.value;
+          render();
+        });
+        box.appendChild(btn);
+      });
+    }
+
+    function renderSummary() {
+      const targetRows = buildLongRows();
+      const strong = targetRows.filter(d => Math.abs(d.r) >= state.threshold);
+      const strongest = targetRows.slice().sort((a, b) => Math.abs(b.r) - Math.abs(a.r))[0];
+      const html = [
+        ["지수", `${indices.length}개`],
+        ["강조 셀", `${strong.length}개`],
+        ["최대 |r|", strongest ? `${fmt(strongest.r, 3)}` : "-"],
+        ["선행개월", `${state.lag}개월`]
+      ].map(([name, value]) => `<div class="metric"><div class="name">${name}</div><div class="value">${value}</div></div>`).join("");
+      document.getElementById("summary").innerHTML = html;
+    }
+
+    function buildLongRows() {
+      const targets = visibleTargets();
+      const out = [];
+      for (const row of rows) {
+        if (row.LagMonths !== state.lag) continue;
+        if (!passesMonth(row.Month)) continue;
+        for (const target of targets) {
+          const r = row[target.key];
+          if (r === null) continue;
+          out.push({
+            index: row.Index,
+            source: row.SourceFile,
+            month: row.Month,
+            lag: row.LagMonths,
+            target: target.label,
+            r,
+            n: row[target.n]
+          });
+        }
+      }
+      return out;
+    }
+
+    function renderHeatmap() {
+      const heatmap = document.getElementById("heatmap");
+      const targets = visibleTargets();
+      const mobile = window.matchMedia("(max-width: 720px)").matches;
+      const nameWidth = mobile ? 150 : 260;
+      const cellWidth = mobile ? 44 : 58;
+      heatmap.style.gridTemplateColumns = `${nameWidth}px repeat(${months.length * targets.length}, ${cellWidth}px)`;
+      heatmap.innerHTML = "";
+
+      const corner = document.createElement("div");
+      corner.className = "corner";
+      corner.textContent = "CPC index";
+      heatmap.appendChild(corner);
+
+      for (const target of targets) {
+        for (const month of months) {
+          const head = document.createElement("div");
+          head.className = "month-head";
+            head.textContent = targets.length > 1 ? `${target.label} ${month}` : `${month}월`;
+          heatmap.appendChild(head);
+        }
+      }
+
+      for (const index of indices) {
+        const indexRows = rows.filter(r => r.Index === index);
+        const activeInRow = indexRows.some(r => passesMonth(r.Month));
+        const name = document.createElement("div");
+        name.className = `index-name${activeInRow ? "" : " dimmed"}`;
+        name.title = index;
+        const nameButton = document.createElement("button");
+        nameButton.type = "button";
+        nameButton.className = "clickable-index";
+        nameButton.textContent = index;
+        nameButton.addEventListener("click", () => {
+          selectedIndex = index;
+          renderDetail(index);
+        });
+        name.appendChild(nameButton);
+        heatmap.appendChild(name);
+
+        for (const target of targets) {
+          for (const month of months) {
+            const item = indexRows.find(r => r.Month === month && r.LagMonths === state.lag);
+            const value = item ? item[target.key] : null;
+            const cell = document.createElement("div");
+            const monthActive = passesMonth(month);
+            const strong = value !== null && Math.abs(value) >= state.threshold;
+            cell.className = `cell${strong ? " strong" : ""}${monthActive ? "" : " dimmed"}`;
+            cell.style.background = colorFor(value);
+            cell.style.color = textColor(value);
+            cell.textContent = value === null ? "" : fmt(value, 2, "");
+            cell.title = `${index} / ${target.label} / ${month}월 / ${state.lag}개월 선행 / r=${fmt(value, 3)} / n=${item ? item[target.n] : "-"}`;
+            heatmap.appendChild(cell);
+          }
+        }
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("topTable");
+      const targets = visibleTargets();
+      const data = [];
+      for (const row of rows) {
+        if (!passesMonth(row.Month)) continue;
+        for (const target of targets) {
+          const r = row[target.key];
+          if (!Number.isFinite(r) || Math.abs(r) < 0.4) continue;
+          data.push({
+            index: row.Index,
+            source: row.SourceFile,
+            month: row.Month,
+            lag: row.LagMonths,
+            target: target.label,
+            r,
+            n: row[target.n]
+          });
+        }
+      }
+      const ranked = data
+        .sort((a, b) => Math.abs(b.r) - Math.abs(a.r))
+        .slice(0, 80);
+      tbody.innerHTML = ranked.map((d, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td title="${d.index}"><button type="button" class="clickable-index" data-index="${d.index}">${d.index}</button></td>
+          <td><span class="badge">${d.target}</span></td>
+          <td>${d.month}월</td>
+          <td>${d.lag}개월</td>
+          <td>${fmt(d.r, 3)}</td>
+          <td>${d.n}</td>
+        </tr>
+      `).join("");
+      tbody.querySelectorAll("button[data-index]").forEach(button => {
+        button.addEventListener("click", () => {
+          selectedIndex = button.dataset.index;
+          renderDetail(selectedIndex);
+        });
+      });
+      document.getElementById("rowCount").textContent = `${ranked.length}/${data.length} rows`;
+    }
+
+    function metricInfo() {
+      const map = {
+        tempMean: { key: "TempMean", label: "기온 월평균", unit: "°C", diverging: false, minLabel: "낮음", maxLabel: "높음" },
+        tempAnomaly: { key: "TempAnomaly", label: "기온 편차", unit: "°C", diverging: true, minLabel: "음의 편차", maxLabel: "양의 편차" },
+        rainTotal: { key: "RainTotal", label: "강수 월누적", unit: "mm", diverging: false, minLabel: "적음", maxLabel: "많음" },
+        rainAnomaly: { key: "RainAnomaly", label: "강수 편차", unit: "mm", diverging: true, minLabel: "평년보다 적음", maxLabel: "평년보다 많음" }
+      };
+      return map[state.climateMetric];
+    }
+
+    function parseClimateRows(text) {
+      text = text.replace(/^\uFEFF/, "");
+      const lines = text.trim().split(/\r?\n/);
+      const headers = splitCsvLine(lines.shift());
+      return lines.map(line => {
+        const values = splitCsvLine(line);
+        const row = {};
+        headers.forEach((h, i) => row[h] = values[i] ?? "");
+        row.Year = asNumber(row.Year);
+        row.Month = asNumber(row.Month);
+        row.TempMean = asNumber(row.TempMean);
+        row.TempAnomaly = asNumber(row.TempAnomaly);
+        row.RainTotal = asNumber(row.RainTotal);
+        row.RainAnomaly = asNumber(row.RainAnomaly);
+        row.RainMm = asNumber(row.RainMm);
+        return row;
+      });
+    }
+
+    function parseSstRows(text) {
+      text = text.replace(/^\uFEFF/, "");
+      const lines = text.trim().split(/\r?\n/);
+      const headers = splitCsvLine(lines.shift());
+      return lines.map(line => {
+        const values = splitCsvLine(line);
+        const row = {};
+        headers.forEach((h, i) => row[h] = values[i] ?? "");
+        row.Year = asNumber(row.Year);
+        row.Month = asNumber(row.Month);
+        row.Value = asNumber(row.Value);
+        row.Mean = asNumber(row.Mean);
+        row.StdDev = asNumber(row.StdDev);
+        row.ZScore = asNumber(row.ZScore);
+        row.AbsZScore = asNumber(row.AbsZScore);
+        return row;
+      });
+    }
+
+    function parseIndexSignalRows(text) {
+      text = text.replace(/^\uFEFF/, "");
+      const lines = text.trim().split(/\r?\n/);
+      const headers = splitCsvLine(lines.shift());
+      return lines.map(line => {
+        const values = splitCsvLine(line);
+        const row = {};
+        headers.forEach((h, i) => row[h] = values[i] ?? "");
+        row.Year = asNumber(row.Year);
+        row.Month = asNumber(row.Month);
+        row.Value = asNumber(row.Value);
+        row.Mean = asNumber(row.Mean);
+        row.StdDev = asNumber(row.StdDev);
+        row.ZScore = asNumber(row.ZScore);
+        row.AbsZScore = asNumber(row.AbsZScore);
+        return row;
+      });
+    }
+
+    function parseForecastRows(text) {
+      text = text.replace(/^\uFEFF/, "");
+      const lines = text.trim().split(/\r?\n/);
+      const headers = splitCsvLine(lines.shift());
+      return lines.map(line => {
+        const values = splitCsvLine(line);
+        const row = {};
+        headers.forEach((h, i) => row[h] = values[i] ?? "");
+        [
+          "TargetYear", "TargetMonth", "LeadMonth",
+          "TempZThreshold", "TempRThreshold", "RainZThreshold", "RainRThreshold",
+          "TempLow", "TempNormal", "TempHigh", "TempScore", "TempEvidenceCount",
+          "RainLow", "RainNormal", "RainHigh", "RainScore", "RainEvidenceCount"
+        ].forEach(key => row[key] = asNumber(row[key]));
+        return row;
+      });
+    }
+
+    function parseOptimalThresholdRows(text) {
+      return parseCsv(text).map(row => {
+        ["Lead", "ZThreshold", "RThreshold", "MeanAuc", "StdAuc", "MinAuc", "MeanCoverage", "MeanEvidenceCount", "StabilitySkill", "BlockCount"].forEach(key => row[key] = asNumber(row[key]));
+        return row;
+      });
+    }
+
+    function parseRocSkillRows(text) {
+      return parseCsv(text).map(row => {
+        ["Lead", "ZThreshold", "RThreshold", "AucHigh", "AucLow", "AucMean", "Coverage", "MeanEvidenceCount", "Cases"].forEach(key => row[key] = asNumber(row[key]));
+        return row;
+      });
+    }
+
+    function parseRocSummaryRows(text) {
+      return parseOptimalThresholdRows(text);
+    }
+
+    function getOptimalThreshold(metric, lead) {
+      return optimalThresholdRows.find(row => row.Metric === metric && row.Lead === lead) || null;
+    }
+
+    function getForecastThreshold(metric, lead) {
+      if (state.useOptimizedForecastThresholds) {
+        const optimal = getOptimalThreshold(metric, lead);
+        if (optimal) return { z: optimal.ZThreshold, r: optimal.RThreshold, optimal };
+      }
+      return { z: state.forecastZThreshold, r: state.forecastRThreshold, optimal: null };
+    }
+
+    function probRows(prefix, row) {
+      const colors = { Low: "#2166ac", Normal: "#8a94a6", High: "#b2182b" };
+      return ["High", "Normal", "Low"].map(label => {
+        const value = row[`${prefix}${label}`];
+        const ko = label === "Low" ? "낮음" : label === "High" ? "높음" : "보통";
+        return `<div class="prob-row">
+          <span>${ko}</span>
+          <span class="prob-bar"><span class="prob-fill" style="width:${Number.isFinite(value) ? value : 0}%;background:${colors[label]}"></span></span>
+          <strong>${fmt(value, 1)}</strong>
+        </div>`;
+      }).join("");
+    }
+
+    function compactEvidence(text) {
+      if (!text) return "판단 근거 없음, 기후학적 3분위에 가깝게 유지";
+      return text.split(" | ").slice(0, 2).join(" / ");
+    }
+
+    function monthDiff(fromYear, fromMonth, toYear, toMonth) {
+      return (toYear - fromYear) * 12 + (toMonth - fromMonth);
+    }
+
+    function tercileProbabilities(score) {
+      if (!Number.isFinite(score) || Math.abs(score) < 0.000001) {
+        return { Low: 33.0, Normal: 34.0, High: 33.0, Category: "Normal" };
+      }
+      const shift = Math.min(25.0, Math.abs(score) * 18.0);
+      const normalPenalty = Math.min(10.0, Math.abs(score) * 5.0);
+      let low;
+      let high;
+      if (score > 0) {
+        high = 33.0 + shift;
+        low = 33.0 - shift * 0.65;
+      } else {
+        low = 33.0 + shift;
+        high = 33.0 - shift * 0.65;
+      }
+      let normal = 34.0 - normalPenalty;
+      const sum = low + normal + high;
+      low = low / sum * 100.0;
+      normal = normal / sum * 100.0;
+      high = high / sum * 100.0;
+      const category = high > low && high > normal ? "High" : low > high && low > normal ? "Low" : "Normal";
+      return {
+        Low: Number(low.toFixed(1)),
+        Normal: Number(normal.toFixed(1)),
+        High: Number(high.toFixed(1)),
+        Category: category
+      };
+    }
+
+    function forecastScore(targetYear, targetMonth, metricPrefix, leadMonth) {
+      let score = 0;
+      const evidence = [];
+      const threshold = getForecastThreshold(metricPrefix, leadMonth);
+      const signalByIndexDate = new Map(indexSignalRows.map(row => [`${row.Index}|${row.Date}`, row]));
+      const allIndices = [...new Set(rows.map(row => row.Index))].sort();
+      for (const indexName of allIndices) {
+        const candidates = [];
+        for (let lag = leadMonth; lag <= 6; lag++) {
+          const signalDate = new Date(targetYear, targetMonth - 1, 1);
+          signalDate.setMonth(signalDate.getMonth() - lag);
+          const signalKey = `${indexName}|${signalDate.getFullYear()}-${String(signalDate.getMonth() + 1).padStart(2, "0")}`;
+          const signal = signalByIndexDate.get(signalKey);
+          if (!signal || !Number.isFinite(signal.ZScore)) continue;
+          const match = rows.find(row => row.Index === indexName && row.Month === targetMonth && row.LagMonths === lag);
+          if (!match) continue;
+          const r = match[`${metricPrefix}_R`];
+          if (!Number.isFinite(r)) continue;
+          candidates.push({ indexName, lag, signal, r });
+        }
+        if (!candidates.length) continue;
+        const best = candidates.sort((a, b) => Math.abs(b.r) - Math.abs(a.r))[0];
+        const z = best.signal.ZScore;
+        const r = best.r;
+        if (Math.abs(z) < threshold.z) continue;
+        if (Math.abs(r) < threshold.r) continue;
+        const contribution = z * r * Math.abs(r);
+        score += contribution;
+        evidence.push(`${indexName} z=${fmt(z, 2)}, r=${fmt(r, 2)}, lag=${best.lag}, contrib=${fmt(contribution, 2)}`);
+      }
+      return { score, evidence, threshold };
+    }
+
+    function buildForecastRows() {
+      const template = forecastRows.length
+        ? forecastRows
+        : months.slice(5, 12).map((month, i) => ({ TargetYear: 2026, TargetMonth: month, LeadMonth: i }));
+      return template.map(base => {
+        const temp = forecastScore(base.TargetYear, base.TargetMonth, "TempAnomaly", base.LeadMonth);
+        const rain = forecastScore(base.TargetYear, base.TargetMonth, "RainAnomaly", base.LeadMonth);
+        const tempProb = tercileProbabilities(temp.score);
+        const rainProb = tercileProbabilities(rain.score);
+        return {
+          TargetYear: base.TargetYear,
+          TargetMonth: base.TargetMonth,
+          LeadMonth: base.LeadMonth,
+          TempLow: tempProb.Low,
+          TempNormal: tempProb.Normal,
+          TempHigh: tempProb.High,
+          TempCategory: tempProb.Category,
+          TempEvidenceCount: temp.evidence.length,
+          TempEvidence: temp.evidence.join(" | "),
+          TempZThreshold: temp.threshold.z,
+          TempRThreshold: temp.threshold.r,
+          RainLow: rainProb.Low,
+          RainNormal: rainProb.Normal,
+          RainHigh: rainProb.High,
+          RainCategory: rainProb.Category,
+          RainEvidenceCount: rain.evidence.length,
+          RainEvidence: rain.evidence.join(" | "),
+          RainZThreshold: rain.threshold.z,
+          RainRThreshold: rain.threshold.r
+        };
+      });
+    }
+
+    function renderForecast() {
+      const box = document.getElementById("forecastGrid");
+      document.getElementById("forecastZValue").textContent = state.forecastZThreshold.toFixed(1);
+      document.getElementById("forecastRValue").textContent = state.forecastRThreshold.toFixed(2);
+      document.getElementById("useOptimizedForecastThresholds").checked = state.useOptimizedForecastThresholds;
+      const displayRows = buildForecastRows();
+      if (!displayRows.length) {
+        box.innerHTML = "";
+        return;
+      }
+      box.innerHTML = displayRows.map(row => `
+        <div class="forecast-card">
+          <div class="forecast-month">${row.TargetYear}.${String(row.TargetMonth).padStart(2, "0")} <span style="color:var(--muted);font-size:11px">+${row.LeadMonth}</span></div>
+          <div class="prob-block">
+            <div class="prob-title">기온, ${row.TempCategory || "Normal"} · 근거 ${row.TempEvidenceCount || 0} · z≥${fmt(row.TempZThreshold, 1)}, |r|≥${fmt(row.TempRThreshold, 2)}</div>
+            ${probRows("Temp", row)}
+            <div class="forecast-evidence">${compactEvidence(row.TempEvidence)}</div>
+          </div>
+          <div class="prob-block">
+            <div class="prob-title">강수, ${row.RainCategory || "Normal"} · 근거 ${row.RainEvidenceCount || 0} · z≥${fmt(row.RainZThreshold, 1)}, |r|≥${fmt(row.RainRThreshold, 2)}</div>
+            ${probRows("Rain", row)}
+            <div class="forecast-evidence">${compactEvidence(row.RainEvidence)}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderRocSkill() {
+      const summary = document.getElementById("rocSummary");
+      const chart = document.getElementById("rocChart");
+      const tbody = document.getElementById("rocThresholdTable");
+      if (!summary || !chart || !tbody) return;
+      const optimal = optimalThresholdRows.slice().sort((a, b) => a.Metric.localeCompare(b.Metric) || a.Lead - b.Lead);
+      if (!optimal.length) {
+        summary.innerHTML = "<div class=\"index-name\">ROC 검증 산출물이 없습니다.</div>";
+        chart.innerHTML = "";
+        tbody.innerHTML = "";
+        return;
+      }
+      const tempBest = optimal.filter(row => row.Metric === "TempAnomaly");
+      const rainBest = optimal.filter(row => row.Metric === "RainAnomaly");
+      const meanOf = (items, key) => items.length ? items.reduce((sum, row) => sum + row[key], 0) / items.length : NaN;
+      summary.innerHTML = [
+        { label: "기온 평균 AUC", value: meanOf(tempBest, "MeanAuc"), sub: "lead 0~6 최적 기준 평균" },
+        { label: "강수 평균 AUC", value: meanOf(rainBest, "MeanAuc"), sub: "lead 0~6 최적 기준 평균" },
+        { label: "기온 평균 근거 수", value: meanOf(tempBest, "MeanEvidenceCount"), sub: "과거 검증 평균" },
+        { label: "강수 평균 근거 수", value: meanOf(rainBest, "MeanEvidenceCount"), sub: "과거 검증 평균" }
+      ].map(tile => `
+        <div class="roc-tile">
+          <span class="legend">${tile.label}</span>
+          <strong>${fmt(tile.value, tile.label.includes("AUC") ? 3 : 1)}</strong>
+          <span class="legend">${tile.sub}</span>
+        </div>
+      `).join("");
+
+      const leadColors = ["#111827", "#b2182b", "#ef8a62", "#f6c85f", "#4daf4a", "#2b83ba", "#5e4fa2"];
+      const blockLabels = [...new Set(rocSkillRows.map(row => row.Block))].sort((a, b) => Number(a.slice(0, 4)) - Number(b.slice(0, 4)));
+      const metricTitle = metric => metric === "TempAnomaly" ? "기온 ROC AUC" : "강수 ROC AUC";
+      const rowFor = (metric, lead) => optimal.find(row => row.Metric === metric && row.Lead === lead);
+      const seriesFor = (metric, lead) => {
+        const best = rowFor(metric, lead);
+        if (!best) return [];
+        return blockLabels.map(block => rocSkillRows.find(row =>
+          row.Block === block &&
+          row.Metric === metric &&
+          row.Lead === lead &&
+          row.ZThreshold === best.ZThreshold &&
+          row.RThreshold === best.RThreshold
+        ) || null);
+      };
+      const lineChart = metric => {
+        const width = 720;
+        const height = 270;
+        const pad = { left: 42, right: 16, top: 18, bottom: 58 };
+        const plotW = width - pad.left - pad.right;
+        const plotH = height - pad.top - pad.bottom;
+        const x = index => pad.left + (blockLabels.length <= 1 ? plotW / 2 : index / (blockLabels.length - 1) * plotW);
+        const y = value => pad.top + (0.8 - value) / 0.4 * plotH;
+        const ticks = [0.4, 0.5, 0.6, 0.7, 0.8];
+        const grid = ticks.map(tick => `
+          <line x1="${pad.left}" y1="${y(tick)}" x2="${width - pad.right}" y2="${y(tick)}" stroke="#e5e7eb" />
+          <text x="${pad.left - 8}" y="${y(tick) + 4}" text-anchor="end" font-size="10" fill="#667085">${tick.toFixed(1)}</text>
+        `).join("");
+        const labels = blockLabels.map((block, i) => {
+          const label = block.slice(2, 4) + "-" + block.slice(7, 9);
+          return `<text x="${x(i)}" y="${height - 28}" text-anchor="end" transform="rotate(-40 ${x(i)} ${height - 28})" font-size="9" fill="#667085">${label}</text>`;
+        }).join("");
+        const lines = Array.from({ length: 7 }, (_, lead) => {
+          const data = seriesFor(metric, lead);
+          const points = data.map((row, i) => row && Number.isFinite(row.AucMean) ? `${x(i)},${y(row.AucMean)}` : null).filter(Boolean);
+          if (points.length < 2) return "";
+          const circles = data.map((row, i) => row && Number.isFinite(row.AucMean) ? `
+            <circle cx="${x(i)}" cy="${y(row.AucMean)}" r="3" fill="${leadColors[lead]}">
+              <title>${metricTitle(metric)} +${lead} ${row.Block}: AUC ${fmt(row.AucMean, 3)}, coverage ${fmt(row.Coverage * 100, 0)}%</title>
+            </circle>` : "").join("");
+          return `<polyline points="${points.join(" ")}" fill="none" stroke="${leadColors[lead]}" stroke-width="${lead === 0 ? 2.8 : 2}" opacity="${lead === 6 ? 1 : 0.9}" />${circles}`;
+        }).join("");
+        const legend = Array.from({ length: 7 }, (_, lead) => {
+          const best = rowFor(metric, lead);
+          return `<span><i style="background:${leadColors[lead]}"></i>+${lead}${best ? ` z ${fmt(best.ZThreshold, 1)} r ${fmt(best.RThreshold, 1)}` : ""}</span>`;
+        }).join("");
+        return `<div class="roc-timeseries">
+          <div class="roc-timeseries-title">${metricTitle(metric)}: 3년 검증 블록별 시계열</div>
+          <svg class="roc-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${metricTitle(metric)} by validation block and lead time">
+            ${grid}
+            <line x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${height - pad.bottom}" stroke="#98a2b3" />
+            <line x1="${pad.left}" y1="${height - pad.bottom}" x2="${width - pad.right}" y2="${height - pad.bottom}" stroke="#98a2b3" />
+            ${labels}
+            ${lines}
+          </svg>
+          <div class="roc-legend">${legend}</div>
+        </div>`;
+      };
+      chart.innerHTML = `${lineChart("TempAnomaly")}${lineChart("RainAnomaly")}`;
+
+      tbody.innerHTML = optimal.map(row => `
+        <tr>
+          <td>${row.Metric === "TempAnomaly" ? "기온" : "강수"}</td>
+          <td>+${row.Lead}</td>
+          <td>${fmt(row.ZThreshold, 1)}</td>
+          <td>${fmt(row.RThreshold, 2)}</td>
+          <td>${fmt(row.MeanAuc, 3)}</td>
+          <td>${fmt(row.StdAuc, 3)}</td>
+          <td>${fmt(row.MinAuc, 3)}</td>
+          <td>${fmt(row.MeanCoverage * 100, 0)}%</td>
+          <td>${fmt(row.MeanEvidenceCount, 1)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function sstSignalColor(value, unit) {
+      if (value === null) return "#f3f4f6";
+      const limit = unit === "index" ? 3 : 2;
+      const scaled = Math.max(-limit, Math.min(limit, value));
+      const blue = [33, 102, 172];
+      const white = [247, 247, 247];
+      const red = [178, 24, 43];
+      const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",")})`;
+      return scaled < 0 ? mix(blue, white, (scaled + limit) / limit) : mix(white, red, scaled / limit);
+    }
+
+    function sstBox(region, row, number) {
+      return (sstRegions[region]?.boxes || []).map(([lon1, lon2, lat1, lat2, label]) => {
+        const color = sstSignalColor(row.Value, row.Unit);
+        return splitLonRange(lon1, lon2).map(([a, b]) => {
+          const x = projectX(a);
+          const y = projectY(lat2);
+          const w = Math.max(2, projectX(b) - x);
+          const h = Math.max(2, projectY(lat1) - y);
+          const active = selectedSstRegion === row.Region;
+          return `<g class="sst-region" data-region="${row.Region}">
+            <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${color}" fill-opacity="${active ? 0.88 : 0.58}" stroke="${active ? "#111827" : "#344054"}" stroke-width="${active ? 3 : 1.4}"></rect>
+            <circle cx="${x + w / 2}" cy="${y + h / 2}" r="8" fill="#fff" fill-opacity="0.92" stroke="#111827" stroke-width="1.2"></circle>
+            <text x="${x + w / 2}" y="${y + h / 2 + 3}" text-anchor="middle" font-size="9" font-weight="900" fill="#111827">${number}</text>
+          </g>`;
+        }).join("");
+      }).join("");
+    }
+
+    function sstLabel(row, number) {
+      const [lon, lat] = sstLabelPositions[row.Region] || [180, 0];
+      const x = projectX(lon);
+      const y = projectY(lat);
+      const related = sstRegions[row.Region]?.boxes?.[0];
+      const tx = related ? projectX((related[0] + related[1]) / 2) : x;
+      const ty = related ? projectY((related[2] + related[3]) / 2) : y;
+      const unit = row.Unit === "degC" ? "°C" : "";
+      const color = sstSignalColor(row.Value, row.Unit);
+      const active = selectedSstRegion === row.Region;
+      return `<g class="sst-region" data-region="${row.Region}">
+        <line x1="${tx}" y1="${ty}" x2="${x}" y2="${y}" stroke="#475467" stroke-width="${active ? 1.8 : 1}" opacity="0.75"></line>
+        <rect x="${x - 33}" y="${y - 13}" width="66" height="26" rx="6" fill="#fff" stroke="${active ? "#111827" : "#98a2b3"}" stroke-width="${active ? 2.5 : 1}"></rect>
+        <circle cx="${x - 23}" cy="${y}" r="8" fill="${color}" stroke="#111827" stroke-width="1"></circle>
+        <text x="${x - 23}" y="${y + 3}" text-anchor="middle" font-size="8" font-weight="900" fill="${Math.abs(row.Value) > 1.2 ? "#fff" : "#111827"}">${number}</text>
+          <text x="${x + 7}" y="${y - 2}" text-anchor="middle" font-size="8" font-weight="900" fill="#111827">${fmt(row.Value, 2)}${unit}</text>
+        <text x="${x + 7}" y="${y + 8}" text-anchor="middle" font-size="7" font-weight="800" fill="#667085">z=${fmt(row.ZScore, 1)}</text>
+      </g>`;
+    }
+
+    function currentMonthCorrelationsForSignal(row) {
+      const targetMonth = ((row.Month + state.lag - 1) % 12) + 1;
+      const match = rows.find(r => r.Index === row.ClimateIndex && r.LagMonths === state.lag && r.Month === targetMonth);
+      if (!match) return { targetMonth, items: [] };
+      const items = visibleTargets()
+        .map(target => match[target.key] === null ? null : { target: target.label, month: targetMonth, r: match[target.key], n: match[target.n] })
+        .filter(Boolean)
+        .filter(d => Math.abs(d.r) >= state.threshold);
+      return { targetMonth, items };
+    }
+
+    function renderSstSignals() {
+      if (!sstRows.length) return;
+      const strongRows = sstRows
+        .filter(row => Number.isFinite(row.AbsZScore) && row.AbsZScore >= state.sstZThreshold)
+        .sort((a, b) => b.AbsZScore - a.AbsZScore);
+      selectedSstRegion = selectedSstRegion || (strongRows[0] || sstRows[0]).Region;
+      const numbered = strongRows.map((row, i) => ({ row, number: i + 1 }));
+      const overlay = numbered.map(({ row, number }) => sstBox(row.Region, row, number)).join("");
+      const labels = numbered.map(({ row, number }) => sstLabel(row, number)).join("");
+      const emptyNote = strongRows.length ? "" : `<text x="190" y="102" text-anchor="middle" font-size="13" font-weight="800" fill="#667085">No SST signals pass the current |z| threshold.</text>`;
+      document.getElementById("sstMap").innerHTML = `<svg viewBox="0 0 380 190" width="100%" height="100%" role="img" aria-label="global SST anomaly signal map">
+        <style>
+          .land { fill: #c9d8c5; stroke: #8fa48e; stroke-width: 0.8; }
+          .land-fallback { fill: #c9d8c5; stroke: #8fa48e; stroke-width: 0.8; }
+          .sst-region { cursor: pointer; }
+        </style>
+        <g transform="translate(0, 16)">${worldMapBackground()}${overlay}${labels}${emptyNote}</g>
+        <text x="20" y="174" font-size="10" fill="#667085">Only signals with |z| ≥ ${state.sstZThreshold.toFixed(1)} are shown. Labels are offset to avoid overlaps; side cards map numbers to indices.</text>
+      </svg>`;
+      document.querySelectorAll(".sst-region").forEach(node => {
+        node.addEventListener("click", () => {
+          selectedSstRegion = node.dataset.region;
+          const row = sstRows.find(d => d.Region === selectedSstRegion);
+          if (row) selectedIndex = row.ClimateIndex;
+          render();
+        });
+      });
+
+      const sorted = strongRows;
+      document.getElementById("sstZValue").textContent = state.sstZThreshold.toFixed(1);
+      document.getElementById("sstSignalCount").textContent = `${sorted.length}/${sstRows.length} shown`;
+      document.getElementById("sstSignalList").innerHTML = sorted.map((row, i) => {
+        const corr = currentMonthCorrelationsForSignal(row);
+        const unit = row.Unit === "degC" ? "°C" : "";
+        const corrLine = corr.items.length
+          ? `<div>현재 ${row.Month}월 지수 + lag ${state.lag}개월 → 한국 ${corr.targetMonth}월: ${corr.items.map(d => `${d.target} r=${fmt(d.r, 3)}`).join(", ")}</div>`
+          : "";
+        return `<div class="signal-card${row.Region === selectedSstRegion ? " active" : ""}" data-region="${row.Region}">
+          <div class="signal-card-title">
+            <span>${i + 1}. ${row.Region}</span>
+            <span style="color:${(row.Value ?? 0) >= 0 ? "var(--hot)" : "var(--cold)"}">${fmt(row.Value, 2)}${unit}</span>
+          </div>
+          <div class="signal-card-body">
+            <div>${row.Date} · ${row.Mode} · z=${fmt(row.ZScore, 2)}</div>
+            <div>관련 지수: ${row.RelatedIndices}</div>
+            ${corrLine}
+          </div>
+        </div>`;
+      }).join("");
+      document.querySelectorAll(".signal-card").forEach(card => {
+        card.addEventListener("click", () => {
+          selectedSstRegion = card.dataset.region;
+          const row = sstRows.find(d => d.Region === selectedSstRegion);
+          if (row) selectedIndex = row.ClimateIndex;
+          render();
+        });
+      });
+    }
+
+    function renderClimateYearOptions() {
+      const select = document.getElementById("climateYear");
+      if (select.dataset.ready === "true") return;
+      select.innerHTML = climateYears.map(year => `<option value="${year}">${year}</option>`).join("");
+      select.value = state.climateYear;
+      select.dataset.ready = "true";
+      select.addEventListener("change", () => {
+        state.climateYear = Number(select.value);
+        renderClimateSource();
+      });
+    }
+
+    function renderClimateBars() {
+      const info = metricInfo();
+      const data = months.map(month => climateRows.find(r => r.Year === state.climateYear && r.Month === month) || { Month: month, TempMean: null, TempAnomaly: null, RainTotal: null, RainAnomaly: null, RainMm: null });
+      const values = data.map(d => d[info.key]).filter(v => v !== null);
+      const min = info.diverging ? Math.min(-1, ...values) : Math.min(0, ...values);
+      const max = info.diverging ? Math.max(1, ...values) : Math.max(1, ...values);
+      const zero = info.diverging ? max / (max - min) : 1;
+      const chart = document.getElementById("climateBars");
+      chart.innerHTML = data.map(d => {
+        const value = d[info.key];
+        if (value === null) {
+          return `<div class="bar-slot"><div class="bar-area"><div class="zero-line" style="top:${zero * 100}%"></div></div><div class="bar-label">${d.Month}월</div></div>`;
+        }
+        let top;
+        let height;
+        const color = info.diverging
+          ? (value >= 0 ? "#b2182b" : "#2166ac")
+          : "#176b87";
+        if (info.diverging) {
+          const yValue = (max - value) / (max - min) * 100;
+          const yZero = zero * 100;
+          top = Math.min(yValue, yZero);
+          height = Math.max(2, Math.abs(yZero - yValue));
+        } else {
+          top = (1 - value / max) * 100;
+          height = Math.max(2, value / max * 100);
+        }
+        const negative = info.diverging && value < 0 ? " negative" : "";
+        return `<div class="bar-slot">
+          <div class="bar-area" title="${state.climateYear}년 ${d.Month}월 ${info.label}: ${fmt(value, 1)}${info.unit}">
+            <div class="zero-line" style="top:${zero * 100}%"></div>
+            <div class="bar${negative}" style="top:${top}%;height:${height}%;background:${color}"></div>
+          </div>
+          <div class="bar-label">${d.Month}월</div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderClimateTable() {
+      const tbody = document.getElementById("climateTable");
+      const data = months.map(month => climateRows.find(r => r.Year === state.climateYear && r.Month === month));
+      tbody.innerHTML = data.map((d, i) => `
+        <tr>
+          <td>${i + 1}월</td>
+          <td>${d?.TempMean ?? ""}</td>
+          <td>${d?.TempAnomaly ?? ""}</td>
+          <td>${d?.RainTotal ?? d?.RainMm ?? ""}</td>
+          <td>${d?.RainAnomaly ?? ""}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderSourceHeatmap() {
+      const info = metricInfo();
+      const values = climateRows.map(r => r[info.key]).filter(v => v !== null);
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      document.getElementById("sourceHeatmapTitle").textContent = `연·월 ${info.label} 히트맵`;
+      document.getElementById("sourceLegendLeft").textContent = info.minLabel;
+      document.getElementById("sourceLegendRight").textContent = info.maxLabel;
+      const box = document.getElementById("sourceHeatmap");
+      const yearsDesc = [...climateYears].sort((a, b) => b - a);
+      box.innerHTML = `<div class="year-head">연도</div>${months.map(m => `<div class="month-head-small">${m}월</div>`).join("")}`;
+      for (const year of yearsDesc) {
+        box.insertAdjacentHTML("beforeend", `<div class="year-label">${year}</div>`);
+        for (const month of months) {
+          const row = climateRows.find(r => r.Year === year && r.Month === month);
+          const value = row ? row[info.key] : null;
+          const empty = value === null;
+          const display = empty ? "" : ((state.climateMetric.startsWith("temp") || state.climateMetric === "rainAnomaly") ? fmt(value, 1, "") : fmt(value, 0, ""));
+          const bg = colorScale(value, min, max);
+          const fg = !info.diverging && value !== null && value > max * 0.72 ? "#fff" : textColor((value || 0) / Math.max(Math.abs(min), Math.abs(max), 1) * 0.65);
+          box.insertAdjacentHTML("beforeend", `<div class="source-cell${empty ? " empty" : ""}" style="background:${bg};color:${fg}" title="${year}-${String(month).padStart(2, "0")} ${info.label}: ${value ?? "-"}${empty ? "" : info.unit}">${display}</div>`);
+        }
+      }
+    }
+
+    function renderClimateSource() {
+      if (!climateRows.length) return;
+      renderClimateYearOptions();
+      document.querySelectorAll("#climateMetricButtons button").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.climateMetric === state.climateMetric);
+      });
+      renderClimateBars();
+      renderClimateTable();
+      renderSourceHeatmap();
+    }
+
+    function render() {
+      document.querySelectorAll("#targetButtons button").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.target === state.target);
+      });
+      document.getElementById("thresholdValue").textContent = state.threshold.toFixed(2);
+      document.getElementById("lagValue").textContent = `${state.lag}개월`;
+      document.getElementById("heatmapTitle").textContent = `월별 상관 히트맵: CPC 지수 ${state.lag}개월 선행`;
+      renderMonths();
+      renderSummary();
+      renderHeatmap();
+      renderTable();
+      renderDetail(selectedIndex || indices[0]);
+      renderClimateSource();
+      renderSstSignals();
+      renderForecast();
+      renderRocSkill();
+    }
+
+    document.getElementById("targetButtons").addEventListener("click", event => {
+      const btn = event.target.closest("button[data-target]");
+      if (!btn) return;
+      state.target = btn.dataset.target;
+      render();
+    });
+
+    document.getElementById("threshold").addEventListener("input", event => {
+      state.threshold = Number(event.target.value);
+      render();
+    });
+
+    document.getElementById("lag").addEventListener("input", event => {
+      state.lag = Number(event.target.value);
+      render();
+    });
+
+    document.getElementById("climateMetricButtons").addEventListener("click", event => {
+      const btn = event.target.closest("button[data-climate-metric]");
+      if (!btn) return;
+      state.climateMetric = btn.dataset.climateMetric;
+      renderClimateSource();
+    });
+
+    document.getElementById("sstZThreshold").addEventListener("input", event => {
+      state.sstZThreshold = Number(event.target.value);
+      renderSstSignals();
+    });
+
+    document.getElementById("forecastZThreshold").addEventListener("input", event => {
+      state.forecastZThreshold = Number(event.target.value);
+      renderForecast();
+    });
+
+    document.getElementById("forecastRThreshold").addEventListener("input", event => {
+      state.forecastRThreshold = Number(event.target.value);
+      renderForecast();
+    });
+
+    document.getElementById("useOptimizedForecastThresholds").addEventListener("change", event => {
+      state.useOptimizedForecastThresholds = event.target.checked;
+      renderForecast();
+    });
+
+    Promise.all([
+      fetchFresh(csvUrl),
+      fetchFresh(climateCsvUrl),
+      fetchFresh(sstCsvUrl),
+      fetchFresh(forecastCsvUrl),
+      fetchFresh(indexSignalCsvUrl),
+      fetchFresh(optimalThresholdCsvUrl),
+      fetchFresh(rocSkillCsvUrl),
+      fetchFresh(rocSummaryCsvUrl),
+      fetchFresh(landMapUrl, "json")
+    ])
+      .then(([correlationText, climateText, sstText, forecastText, indexSignalText, optimalThresholdText, rocSkillText, rocSummaryText, landTopology]) => {
+        rows = parseCsv(correlationText);
+        indices = [...new Set(rows.map(r => r.Index))];
+        climateRows = parseClimateRows(climateText);
+        climateYears = [...new Set(climateRows.map(r => r.Year))].sort((a, b) => b - a);
+        sstRows = parseSstRows(sstText);
+        forecastRows = parseForecastRows(forecastText);
+        indexSignalRows = parseIndexSignalRows(indexSignalText);
+        optimalThresholdRows = parseOptimalThresholdRows(optimalThresholdText);
+        rocSkillRows = parseRocSkillRows(rocSkillText);
+        rocSummaryRows = parseRocSummaryRows(rocSummaryText);
+        landPathMarkup = buildLandPathMarkup(landTopology);
+        state.climateYear = climateYears[0];
+        render();
+      })
+      .catch(error => {
+        document.getElementById("heatmap").innerHTML = `<div class="index-name">CSV를 불러오지 못했습니다: ${error.message}</div>`;
+      });
+  </script>
+</body>
+</html>

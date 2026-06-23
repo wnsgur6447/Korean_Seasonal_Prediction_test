@@ -1,0 +1,54 @@
+﻿{
+    "generatedAt":  "2026-06-23T12:54:56",
+    "sourceRoot":  "C:\\Users\\user\\Documents\\Codex\\2026-06-05\\asos-rest-2026-06-05-2028",
+    "files":  [
+                  {
+                      "path":  "ojekyll",
+                      "bytes":  2
+                  },
+                  {
+                      "path":  "dex.html",
+                      "bytes":  99438
+                  },
+                  {
+                      "path":  "ta/maps/land-110m.json",
+                      "bytes":  55207
+                  },
+                  {
+                      "path":  "tputs/all_climate_index_monthly_zscores.csv",
+                      "bytes":  3346986
+                  },
+                  {
+                      "path":  "tputs/global_sst_signal_status.csv",
+                      "bytes":  2476
+                  },
+                  {
+                      "path":  "tputs/hindcast_roc_skill_3yr.csv",
+                      "bytes":  738979
+                  },
+                  {
+                      "path":  "tputs/hindcast_threshold_skill_summary.csv",
+                      "bytes":  43437
+                  },
+                  {
+                      "path":  "tputs/korea_monthly_all_cpc_index_correlations.csv",
+                      "bytes":  440956
+                  },
+                  {
+                      "path":  "tputs/korea_monthly_all_cpc_index_correlations_heatmap.png",
+                      "bytes":  312967
+                  },
+                  {
+                      "path":  "tputs/korea_monthly_temperature_precipitation_series.csv",
+                      "bytes":  36307
+                  },
+                  {
+                      "path":  "tputs/korea_tercile_forecast_from_climate_signals.csv",
+                      "bytes":  5122
+                  },
+                  {
+                      "path":  "tputs/optimized_forecast_thresholds.csv",
+                      "bytes":  985
+                  }
+              ]
+}
