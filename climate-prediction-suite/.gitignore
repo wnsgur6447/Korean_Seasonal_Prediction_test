@@ -1,0 +1,15 @@
+/climate_index_attribution/
+/elnino_analysis/
+/Glosea6/
+/glosea6-bias-correction-synthesis/
+/korea-climate-attribution/
+/objective_climate_outlook/
+/published/
+/seasonal_outlook/
+.venv/
+.env*
+*.log
+__pycache__/
+analysis_work/
+attribution.html
+*.pem

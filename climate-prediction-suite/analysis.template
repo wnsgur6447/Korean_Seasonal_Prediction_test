@@ -1,0 +1,106 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>기후인자 기여도</title>
+<style>body{max-width:900px;margin:4vh auto;padding:16px;background:#f1f6f9;color:#123454;font:16px/1.6 "Malgun Gothic",sans-serif}select,button,article,section{background:white;color:inherit;padding:12px;border:1px solid #dae5ee;border-radius:12px;margin:4px 0;font-size:15px}a{color:#006b70}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}strong{display:block;font-size:24px}div{display:grid;grid-template-columns:90px 1fr 75px;align-items:center;text-align:right;gap:12px;margin:6px}i{background:linear-gradient(90deg,transparent 49.8%,#abc 50%,transparent 50.2%)}b{display:block;height:14px;border-radius:3px}button{cursor:pointer}</style>
+<a href="./">← 기후예측 자료실</a> 
+<h1>한반도 기후인자 기여도</h1>
+<section id="live">
+<select aria-label="분석 기간" id="range"></select>
+<select aria-label="기상 요소" id="variable"><option value="korea_t">기온</option><option value="korea_p">강수</option></select>
+<span id="status">자료 확인 중</span>
+<main id="metrics"></main><article id="bars"></article>
+<small>동아시아 기후인자 회귀모형 · 장기 추세와 4개 인자의 통계적 기여도입니다. 잔차는 모형이 설명하지 못한 편차입니다.</small>
+</section>
+<style>#bars div{grid-template-columns:minmax(98px,24%) 1fr 65px;text-align:left;font-size:14px;margin:12px 0}summary{cursor:pointer;font-weight:bold;padding:18px}#status{font-size:14px}#metrics{margin:12px 0}</style>
+<section id="recent" hidden>
+<a href="korea-climate-attribution/site/">동아시아 기후인자 분석 ↗</a>
+<h2></h2><main id="values"></main><small></small>
+</section>
+<script>
+(async()=>{
+ const root='korea-climate-attribution/site/data/', box=document.querySelector('#recent');
+ async function read(path){const res=await fetch(root+path+'.json',{cache:'no-store'});if(!res.ok)throw Error(path);return res.json()}
+ const {latest}=await read('index'),folder='asof/'+latest+'/';
+ const [{source},idx]=await Promise.all([read(folder+'meta'),read(folder+'indices')]);
+ if(idx.end!==latest)return;
+ box.querySelector('h2').textContent='최근 기후지수 · '+latest;
+ for(const key of ['ao','nao','pna','wp']){
+  const n=idx.series[key].at(-1),card=document.createElement('article');
+  card.textContent=key.toUpperCase();
+  card.appendChild(document.createElement('strong')).textContent=Number.isFinite(n)?n.toFixed(2):'—';
+  box.querySelector('main').append(card)
+ }
+ box.querySelector('small').textContent='ERA5 '+source.era5_end+'까지'+(source.ifs_days?' · IFS 잠정치 '+source.ifs_start+' ~ '+source.ifs_end:'')+' · 아래 여름 기여도와 별도 산출';
+ box.hidden=false;
+})().catch(()=>{});
+</script>
+<details><summary>2026년 6~8월 · 여름 사후분석 9개 실험 보기</summary>
+<h1>남한 기후인자 기여도</h1>
+<select id="exp" aria-label="실험"></select>
+<select id="target" aria-label="대상"><option value="T_ASOS">ASOS 기온<option value="P_ASOS">ASOS 강수<option value="T_ERA5">ERA5 기온<option value="P_ERA5">ERA5 강수</select>
+<select id="scale" aria-label="기간 단위"><option value="monthly">월별<option value="weekly">주별<option value="pentad">반순별<option value="daily">일별</select>
+<select id="period" aria-label="기간"></select>
+<p>jja는 북서태평양 아열대고기압 지수의 여름 편향을 보정한 실험입니다. none은 보정 전이며, all은 19개 인자, extra는 추가 7개 인자를 사용합니다.</p>
+<main id="summer"></main><section></section>
+<p>1991~2020년 평년 대비 편차를 추세, 인자 합계, 잔차로 나눈 통계 분석입니다. 각 인자의 기여도만으로 인과관계를 확정할 수 없습니다.</p>
+<a href="climate_index_attribution/report/climate_attribution_2026JJA_report.pdf">분석 보고서 PDF</a>　<a href="https://github.com/nalssi89/climate_index_attribution">GitHub</a>
+<h3>분석표 내려받기 · CSV</h3><footer></footer>
+<script>
+const db=DATA_HERE;
+const [e,t,s,p]=document.querySelectorAll('details select'),match=r=>r.exp===e.value&&r.target===t.value&&r.scale===s.value;
+for(const x of new Set(db.summary.map(r=>r.exp)))e.add(new Option(x,x));
+e.value='RONI_jja_all';
+function refresh(){
+ const prev=p.value;p.replaceChildren();
+ for(const r of db.summary.filter(match))p.add(new Option(r.period,r.bin));
+ if([...p.options].some(o=>o.value===prev))p.value=prev;
+ draw()
+}
+function draw(){
+ const same=r=>match(r)&&r.bin===p.value,r=db.summary.find(same),rows=db.factors.filter(same).sort((a,b)=>Math.abs(b.contrib)-Math.abs(a.contrib)),unit=t.value.startsWith('T')?'°C':'mm/일';
+ document.querySelector('#summer').innerHTML=['총 편차','추세','인자 합계','잔차'].map((x,j)=>'<article>'+x+'<strong>'+[r.obs_total,r.trend,r.factors,r.resid][j]+'</strong>'+unit+'</article>').join('');
+ const max=Math.max(.001,...rows.map(a=>Math.abs(a.contrib)));
+ document.querySelector('main#summer + section').innerHTML=rows.length?'<h3>인자별 기여도 · '+unit+'</h3>← 음의 기여 (파랑)　 |　 양의 기여 (주황) →'+rows.map(a=>{
+ const v=Number(a.contrib),w=50*Math.abs(v)/max;
+ return '<div><span>'+a.factor+'</span><i><b style="background:'+(v<0?'#267ca8':'#d86232')+';width:'+w+'%;margin-left:'+(v<0?50-w:50)+'%"></b></i>'+a.contrib+'</div>'
+ }).join(''):'일별 자료는 합계만 제공됩니다. 반순·주·월을 선택하면 인자별 기여도를 볼 수 있습니다.'
+}
+e.onchange=t.onchange=s.onchange=refresh;p.onchange=draw;refresh();
+for(const [name,rows] of Object.entries(db)){
+ const btn=document.createElement('button');btn.textContent=name+'.csv';
+ btn.onclick=()=>{const a=document.createElement('a');a.download=btn.textContent;
+ const csv=[Object.keys(rows[0]),...rows.map(Object.values)].map(row=>row.map(x=>'"'+x.replaceAll('"','""')+'"').join(',')).join('\r\n');
+ a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+ document.querySelector('footer').append(btn)
+}
+</script></details>
+<script>
+(async()=>{
+ const el=id=>document.getElementById(id),range=el('range'),variable=el('variable');
+ async function read(file){const res=await fetch('korea-climate-attribution/site/data/'+file,{cache:'no-store'});if(!res.ok)throw Error(file);return res.json()}
+ const {latest}=await read('index.json'),meta=await read('asof/'+latest+'/meta.json');
+ for(const p of meta.periods)range.add(new Option(p.kind_label+' · '+p.start+' ~ '+p.eff_end,p.file));
+ range.value=meta.periods.find(p=>p.kind==='month').file;
+ let seq=0;
+ async function show(){
+  const id=++seq;el('metrics').replaceChildren();el('bars').replaceChildren();el('status').textContent='조회 중';
+  try{
+   const d=await read(range.value);if(id!==seq)return;
+   const r=d.attribution.targets[variable.value],u=r.unit;
+   el('status').textContent=d.period.n_days+'일 분석 · '+(d.src.final?'확정':'잠정')+' · 교차검증 R² '+r.r2_cv.toFixed(3);
+   for(const [label,v] of [['총 편차',r.observed],['모형 추정',r.predicted],['잔차',r.residual]]){
+    const card=document.createElement('article');card.textContent=label+' ('+u+')';card.appendChild(document.createElement('strong')).textContent=v.toFixed(3);el('metrics').append(card)
+   }
+   const max=Math.max(.001,...r.factors.map(f=>Math.abs(f.contribution)));
+   el('bars').textContent='인자별 기여도 ('+u+')　← 감소 · 증가 →';
+   for(const f of r.factors.sort((a,b)=>Math.abs(b.contribution)-Math.abs(a.contribution))){
+    const row=document.createElement('div'),v=f.contribution,w=50*Math.abs(v)/max;
+    row.appendChild(document.createElement('span')).textContent=f.label;
+    row.title=f.verdict+' · 시차 '+f.lag_days+'일';
+    const bar=row.appendChild(document.createElement('i')).appendChild(document.createElement('b'));
+    Object.assign(bar.style,{width:w+'%',marginLeft:(v<0?50-w:50)+'%',background:v<0?'#267ca8':'#d86232'});
+    row.append((v>0?'+':'')+v.toFixed(3));el('bars').append(row)
+   }
+  }catch{if(id===seq)el('status').textContent='해당 기간 자료를 불러오지 못했습니다.'}
+ }
+ range.onchange=variable.onchange=show;await show()
+})().catch(()=>document.getElementById('status').textContent='자료 목록을 불러오지 못했습니다.');
+</script></html>

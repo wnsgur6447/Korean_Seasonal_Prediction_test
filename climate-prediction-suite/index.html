@@ -1,0 +1,21 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>기후예측 자료실</title>
+<style>body{background:#f2f6fa;color:#123454;font:16px/1.65 "Malgun Gothic",sans-serif;max-width:850px;margin:7vh auto;padding:18px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}a{display:block;background:white;color:inherit;padding:24px;border-radius:16px;text-decoration:none;border:1px solid #d9e3eb}a:hover{border-color:#008885}b{display:block;font-size:21px;margin:7px 0}small{letter-spacing:2px;color:#087974}.hero{background:#103957;color:white;margin:20px 0}.hero b{font-size:28px}#date{color:#94e5dc}</style>
+<small>CLIMATE OUTLOOK　 /　 KOREA</small><h1>기후예측 자료실</h1>
+<a class="hero" href="published/"><span id="date">로컬 배포본</span><b>한반도 1개월 · 3개월 전망 ↗</b>주별·월별 확률 지도와 지점별 앙상블</a>
+<style>nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}nav a{padding:10px 15px;font-size:14px;color:#076b69;border-radius:9px}</style>
+<nav aria-label="객관기후예측 관련 자료">
+<a href="https://github.com/nalssi89/objective_climate_outlook" target="_blank" rel="noopener">objective_climate_outlook · GitHub ↗</a>
+<a href="published/about.html">서비스 설계·방법</a>
+<a href="published/flow.html">객관기후예측 운영 흐름</a>
+</nav>
+<a href="korea-climate-attribution/site/"><small>ERA5 · KMA</small><b>동아시아 기후인자 대시보드 ↗</b>한반도 기온·강수 편차와 우랄 블로킹, 성층권 돌연승온, 엘니뇨·라니냐의 관계</a>
+<nav><a href="korea-climate-attribution/site/case/">사례 분석</a><a href="korea-climate-attribution/site/case/3d/">3D 보기</a><a href="korea-climate-attribution/site/schematic/">모식도</a><a href="https://github.com/nalssi89/korea-climate-attribution">GitHub ↗</a></nav>
+<main>
+<a href="attribution.html"><small>최근 7일 · 30일 · 반순 · 주 · 월</small><b>기후인자 기여도 분석 ↗</b>기온·강수 편차 분해와 여름 사후분석</a>
+<a href="Glosea6/docs/"><small>GloSea6</small><b>한반도 예측 성능</b>주별·월별 기온과 강수 검증</a>
+<a href="glosea6-bias-correction-synthesis/site/"><small>BIAS CORRECTION</small><b>편의보정 종합 비교</b>원시 예측과 보정 결과 비교</a>
+<a href="seasonal_outlook/pdf/climate_factor_outlook_slides_ko_2026-04-16.pdf"><small>2026.04 · PDF</small><b>동아시아 계절전망</b></a>
+<a href="seasonal_outlook/pdf/c3s_multisystem_variable_slides_ko_2026-04-15.pdf"><small>2026.04 · PDF</small><b>C3S 다중모델 전망</b></a>
+<a href="elnino_analysis/data/output/final/elnino_summer_2026/2026_summer_el_nino_transition_brief.pdf"><small>2026 여름 · PDF</small><b>엘니뇨 전환 분석</b></a>
+<a href="climate_index_attribution/report/climate_attribution_2026JJA_report.pdf"><small>2026 여름 · PDF</small><b>기후인자 기여도 사후분석</b></a></main>
+<script>fetch('published/data/latest/manifest.json').then(r=>r.json()).then(m=>document.querySelector('#date').textContent=(m.demo?'데모':'발표')+'　'+m.issued.slice(0,16).replace('T',' ')+' KST')</script></html>

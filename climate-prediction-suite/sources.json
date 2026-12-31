@@ -1,0 +1,42 @@
+{
+  "climate_index_attribution": {
+    "branch": "main",
+    "commit": "89124d3ec61853aaa4f9bc0dbc1ebd6da8ec74ee",
+    "url": "https://github.com/nalssi89/climate_index_attribution.git"
+  },
+  "elnino_analysis": {
+    "branch": "main",
+    "commit": "dd9f96793a992e480fda69f41c43b1a04624537b",
+    "url": "https://github.com/nalssi89/elnino_analysis.git"
+  },
+  "Glosea6": {
+    "branch": "main",
+    "commit": "8d2dc2ecc570a2ed82c94104d606d45cd3ef364e",
+    "url": "https://github.com/nalssi89/Glosea6.git"
+  },
+  "glosea6-bias-correction-synthesis": {
+    "branch": "main",
+    "commit": "8e2618da5aca83cdebf0fac2d7989710216f7640",
+    "url": "https://github.com/nalssi89/glosea6-bias-correction-synthesis.git"
+  },
+  "korea-climate-attribution": {
+    "branch": "main",
+    "commit": "b227bbb46fb2dba75ae25e81c1d94da179fa8ad4",
+    "url": "https://github.com/nalssi89/korea-climate-attribution.git"
+  },
+  "objective_climate_outlook": {
+    "branch": "claude/korean-climate-forecast-service-4ywyj2",
+    "commit": "c96f0405580e96efea6b199498c9a06502b8a8aa",
+    "url": "https://github.com/nalssi89/objective_climate_outlook.git"
+  },
+  "published": {
+    "branch": "gh-pages",
+    "commit": "f716a05a2037bd71979bf3423ca63af1e8735164",
+    "url": "https://github.com/nalssi89/objective_climate_outlook.git"
+  },
+  "seasonal_outlook": {
+    "branch": "main",
+    "commit": "c11bb64b0a2419a504325ccc8b92d64d4c0e8526",
+    "url": "https://github.com/nalssi89/seasonal_outlook.git"
+  }
+}

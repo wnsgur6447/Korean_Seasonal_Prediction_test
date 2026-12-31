@@ -1,0 +1,6 @@
+-r objective_climate_outlook/pipeline/requirements.txt
+-r Glosea6/requirements.txt
+-r korea-climate-attribution/requirements.txt
+-e ./seasonal_outlook
+dask[array]
+pytest
